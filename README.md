@@ -37,3 +37,30 @@ The vision for PkgHive is for a user to type `sudo dnf install pkghive` and have
 Security concerns will need to also be addressed, so mDNS spoofs cannot send malicious versions of rpm binaries to other users. This would be a clear and easy attack vector to exploit. 
 
 Finally, a complete version would also have a dashboard which could be used to visualize rpm package versions across all participating nodes in the network and to possibly have some querying capabilities.
+
+
+#### Sample Architecture (GenAI Assisted Explanation)
+```text
+┌─────────────────┐         ┌─────────────────┐
+│   Host/Client   │         │   Host/Client   │
+│  (Port 5353)    │◄───────►│  (Port 5353)    │
+│                 │  mDNS   │                 │
+│ Packages:       │         │ Packages:       │
+│ - app-1.0.0     │         │ - app-1.2.0     │
+│ - lib-2.1.0     │         │ - lib-2.1.0     │
+└─────────────────┘         └─────────────────┘
+         │                           │
+         │                           │
+         └───────────┬───────────────┘
+                     │ mDNS Discovery
+                     ▼
+            ┌─────────────────┐
+            │  Update Client  │
+            │                 │
+            │ Query: "app"    │
+            │ Responses:      │
+            │ - 1.0.0 (host1) │
+            │ - 1.2.0 (host2) │
+            └─────────────────┘
+```
+
