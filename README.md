@@ -29,4 +29,11 @@ The idea behind PkgHive is to create a distributed system that uses multicast DN
   - [ ] Add a web interface
 
 ### Mock-up Version
-The mock-up or "proof-of-concept" version of PkgHive will not actually download the versions of the programs from the other machines on the networks. It will utilize mDNS for discovery of other "Nodes" on the network and pull manifest data for the versions of packages hosted on the other nodes. After pulling this in, the requesting node will compare to the local versions and decide which versions it wants. 
+The mock-up or "proof-of-concept" version of PkgHive will not download the versions of the programs from the other machines on the networks for this implementation of the program. It will use mDNS to discover other "Nodes" on the network and pull manifest data for the versions of packages hosted on the other nodes. After pulling this in, the requesting node will compare to the local versions and decide which versions it wants. This will be output to the user to show what would be downloaded from the other nodes. This will prove that the system is working in a distributed fashion.
+
+### Future Complete Version
+The vision for PkgHive is for a user to type `sudo dnf install pkghive` and have their system download the binary, and it will automatically set `keepcache=True` in the dnf.conf file so that the binary RPM files are kept intact and not deleted after installation on the local machine. This will have the effect of making that machine a "de-facto mirror" for the local network. 
+
+Security concerns will need to also be addressed, so mDNS spoofs cannot send malicious versions of rpm binaries to other users. This would be a clear and easy attack vector to exploit. 
+
+Finally, a complete version would also have a dashboard which could be used to visualize rpm package versions across all participating nodes in the network and to possibly have some querying capabilities.
