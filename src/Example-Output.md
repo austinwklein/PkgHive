@@ -37,3 +37,32 @@ Discovered 2 PkgHive node(s):
     properties: node=NodeB, pkgs=['vim', 'nano', 'curl', 'htop']
 ```
 
+```json
+{
+  "node": "NodeA",
+  "ip": "10.22.23.159",
+  "port": 5000,
+  "packages": {
+    "vim": "1.0",
+    "nano": "1.1",
+    "curl": "8.4.0",
+    "htop": "3.2"
+  },
+  "manifests": {
+    "vim": {
+      "version": "1.0"
+    },
+    "nano": {
+      "version": "1.1"
+    },
+    "curl": "8.4.0",
+    "htop": {
+      "some_meta": {
+        "arch": "x86_64"
+      },
+      "version": "3.2"
+    }
+  }
+}
+```
+
