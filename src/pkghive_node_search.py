@@ -74,7 +74,7 @@ def print_nodes(nodes):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="pkghive node-search")
-    parser.add_argument("--timeout", type=float, default=4.0, help="Discovery time in seconds")
+    parser.add_argument("--timeout", type=float, default=2.0, help="Discovery time in seconds")
     args = parser.parse_args()
 
     print(f"Searching for PkgHive nodes for {args.timeout:.1f}s...")

@@ -3,33 +3,16 @@
 # Usage:
 #   pkghive serve
 #   pkghive search
+#   pkghive query (TODO)
 
 PYTHON_CMD="python3"
 SRC_DIR="$(dirname "$(realpath "$0")")/../src"
 
-# ------------------ helper functions ------------------
-generate_unique_node_name() {
-    local hostname
-    hostname=$(hostname)
-    local mac
-    # take first non-loopback interface
-    mac=$(ip link | awk '/link\/ether/ {print $2; exit}')
-    if [ -n "$mac" ]; then
-        echo "${hostname}.${mac//:/}"
-    else
-        # fallback to random 4 hex digits
-        rand=$(printf '%04x' $((RANDOM % 65536)))
-        echo "${hostname}.${rand}"
-    fi
-}
-
 # ------------------ commands ------------------
 case "$1" in
 serve)
-    NODE_NAME=$(generate_unique_node_name)
-    PORT=5000
-    echo "Starting PkgHive node server as '$NODE_NAME' on port $PORT..."
-    exec $PYTHON_CMD "$SRC_DIR/pkghive_node_server.py" --node-name "$NODE_NAME" --port "$PORT"
+    # Run Python server directly in the foreground
+    exec $PYTHON_CMD "$SRC_DIR/pkghive_node_server.py" "${@:2}"
     ;;
 search)
     exec $PYTHON_CMD "$SRC_DIR/pkghive_node_search.py" "${@:2}"
