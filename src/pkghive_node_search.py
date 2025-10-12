@@ -9,7 +9,7 @@ import json
 import time
 from zeroconf import Zeroconf, ServiceBrowser, ServiceStateChange
 
-SERVICE_TYPE = "_pkgshare._tcp.local."
+SERVICE_TYPE = "_pkghive._tcp.local."
 
 def decode_props(props):
     decoded = {}
