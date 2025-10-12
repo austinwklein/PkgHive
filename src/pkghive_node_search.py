@@ -65,6 +65,10 @@ class NodeListener:
         }
         self.services[name] = node
 
+    def update_service(self, zeroconf, type_, name):
+        """Handle updates to existing services (future-proof for Zeroconf)."""
+        pass
+
 def discover(timeout: float = 5.0):
     zeroconf = Zeroconf()
     listener = NodeListener()
