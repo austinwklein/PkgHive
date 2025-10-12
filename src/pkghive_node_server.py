@@ -3,7 +3,7 @@
 Minimal PkgHive node server (refactored):
 - Serves /manifest by reading JSON "binaries" from /var/cache/pkghive/
 - Advertises via mDNS as _pkghive._tcp.local.
-- Assumes /var/cache/pkghive exists and is world-writable (per assignment).
+- Node name and port can now be passed as optional CLI args, otherwise auto-generated.
 """
 
 import json
@@ -12,11 +12,15 @@ import socket
 import sys
 import threading
 import time
+import random
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from zeroconf import Zeroconf, ServiceInfo
 
 SERVICE_TYPE = "_pkghive._tcp.local."
-PKG_DIR = "/var/cache/pkghive"  # per your instruction
+PKG_DIR = "/var/cache/pkghive"
+DEFAULT_PORT = 5000
+
+# ------------------- utils -------------------
 
 def get_local_ip():
     """Get LAN IP, fallback to loopback."""
@@ -29,22 +33,46 @@ def get_local_ip():
     except Exception:
         return "127.0.0.1"
 
+def generate_unique_node_name():
+    hostname = socket.gethostname()
+    mac = None
+    # Try to get first non-loopback MAC
+    try:
+        import netifaces
+        for iface in netifaces.interfaces():
+            addrs = netifaces.ifaddresses(iface)
+            if netifaces.AF_LINK in addrs:
+                mac = addrs[netifaces.AF_LINK][0]["addr"]
+                if mac and mac != "00:00:00:00:00:00":
+                    break
+    except ImportError:
+        # netifaces not installed; fallback
+        pass
+    if mac:
+        return f"{hostname}.{mac.replace(':','')}"
+    else:
+        rand = f"{random.randint(0,65535):04x}"
+        return f"{hostname}.{rand}"
+
+def find_next_free_port(start_port=DEFAULT_PORT):
+    import socket
+    port = start_port
+    while True:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind(("", port))
+                return port
+            except OSError:
+                port += 1
+
 # ------------------- package loader -------------------
 
 def load_pkg_manifests(pkg_dir=PKG_DIR):
-    """
-    Reads all *.json files from pkg_dir and parses them.
-    Returns:
-      (packages, manifests)
-      packages: dict name -> version_or_summary (string or None)
-      manifests: dict name -> parsed_json
-    """
     packages = {}
     manifests = {}
     try:
         files = [f for f in os.listdir(pkg_dir) if f.endswith(".json")]
     except FileNotFoundError:
-        # Per your instruction the dir exists; but handle gracefully for local testing
         files = []
 
     for fname in files:
@@ -55,28 +83,22 @@ def load_pkg_manifests(pkg_dir=PKG_DIR):
             with open(path, "r", encoding="utf-8") as fh:
                 parsed = json.load(fh)
         except Exception as e:
-            # If not valid JSON, skip but record error
             manifests[name] = {"_error": f"failed to parse json: {e}"}
             packages[name] = None
             continue
-
         manifests[name] = parsed
 
-        # Heuristics to extract a version string for quick summary
+        # simple heuristics for version summary
         version = None
         if isinstance(parsed, dict):
-            # common form: {"version": "1.0", ...}
-            if "version" in parsed and isinstance(parsed["version"], (str, int, float)):
+            if "version" in parsed:
                 version = str(parsed["version"])
-            # alternate: {"pkgname": "1.0"} single-kv
             elif len(parsed) == 1:
-                # pick the single value if it's a primitive
-                single_val = next(iter(parsed.values()))
-                if isinstance(single_val, (str, int, float)):
-                    version = str(single_val)
+                val = next(iter(parsed.values()))
+                if isinstance(val, (str, int, float)):
+                    version = str(val)
         elif isinstance(parsed, (str, int, float)):
             version = str(parsed)
-
         packages[name] = version
 
     return packages, manifests
@@ -92,11 +114,7 @@ class ManifestHandler(BaseHTTPRequestHandler):
                 "ip": self.server.node_ip,
                 "port": self.server.server_port,
             }
-            body = {
-                **node_info,
-                "packages": packages,
-                "manifests": manifests
-            }
+            body = {**node_info, "packages": packages, "manifests": manifests}
             data = json.dumps(body, indent=2)
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -109,31 +127,37 @@ class ManifestHandler(BaseHTTPRequestHandler):
             self.wfile.write(b"Not Found")
 
     def log_message(self, format, *args):
-        return  # suppress default request logging
+        return
 
 def start_http_server(node_name, ip, port):
-    server = HTTPServer((ip, port), ManifestHandler)
+    """Try to bind the HTTP server; if port is in use, increment until free."""
+    while True:
+        try:
+            server = HTTPServer((ip, port), ManifestHandler)
+            break
+        except OSError as e:
+            if e.errno == 98:  # Address already in use
+                print(f"[HTTP] Port {port} in use, trying next port...")
+                port += 1
+            else:
+                raise
     server.node_name = node_name
     server.node_ip = ip
     print(f"[HTTP] Serving manifest for '{node_name}' at http://{ip}:{port}/manifest")
     t = threading.Thread(target=server.serve_forever, daemon=True)
     t.start()
-    return server
+    return server, port
+
 
 # ------------------- MDNS -------------------
 
 def advertise_service(node_name, ip, port):
-    """
-    Advertise the service and include a small TXT record listing package names.
-    We intentionally only include package names to avoid hitting TXT size limits.
-    """
     zeroconf = Zeroconf()
     packages, _ = load_pkg_manifests()
     pkgnames = list(packages.keys())
-    # build description properties; encode as utf-8 bytes for zeroconf
     desc = {
         "node": node_name,
-        "pkgs": json.dumps(pkgnames),  # small JSON list of names
+        "pkgs": json.dumps(pkgnames)
     }
     info = ServiceInfo(
         SERVICE_TYPE,
@@ -143,21 +167,25 @@ def advertise_service(node_name, ip, port):
         properties={k: v.encode("utf-8") for k, v in desc.items()},
     )
     zeroconf.register_service(info)
-    print(f"[mDNS] Registered service '{node_name}' ({ip}:{port}) as {SERVICE_TYPE} (advertised pkgs: {pkgnames})")
+    print(f"[mDNS] Registered service '{node_name}' ({ip}:{port}) as {SERVICE_TYPE} (pkgs: {pkgnames})")
     return zeroconf, info
 
 # ------------------- MAIN -------------------
-
 def main():
-    if len(sys.argv) < 3:
-        print("Usage: python src/pkghive_node_server.py <node_name> <port>")
-        sys.exit(1)
+    import argparse
+    parser = argparse.ArgumentParser(description="PkgHive Node Server")
+    parser.add_argument("--node-name", type=str, help="Unique node name (default auto-generated)")
+    parser.add_argument("--port", type=int, help="HTTP port (default next available ≥5000)")
+    args = parser.parse_args()
 
-    node_name = sys.argv[1]
-    port = int(sys.argv[2])
+    node_name = args.node_name if args.node_name else generate_unique_node_name()
+    port = args.port if args.port else DEFAULT_PORT
     ip = get_local_ip()
 
-    http_server = start_http_server(node_name, ip, port)
+    # Start server and automatically handle port conflicts
+    http_server, port = start_http_server(node_name, ip, port)
+
+    # Advertise using the port that was successfully bound
     zeroconf, info = advertise_service(node_name, ip, port)
 
     try:
