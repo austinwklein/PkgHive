@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-# pkghive_node_server.py
-# Usage: python src/pkghive_node_server.py <node_name> <port>
-# Example: python src/pkghive_node_server.py nodeA 8080
+"""
+Minimal PkgHive node server:
+- Hosts /manifest via HTTP
+- Advertises itself via mDNS (_pkghive._tcp.local.)
+"""
 
 import json
 import socket
@@ -11,8 +13,10 @@ import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from zeroconf import Zeroconf, ServiceInfo
 
+SERVICE_TYPE = "_pkghive._tcp.local."
+
 def get_local_ip():
-    """Try to get a usable LAN IP address."""
+    """Get LAN IP, fallback to loopback"""
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.connect(("8.8.8.8", 80))
@@ -22,13 +26,9 @@ def get_local_ip():
     except Exception:
         return "127.0.0.1"
 
-
-# ------------------- HTTP SERVER -------------------
+# ------------------- HTTP -------------------
 
 class ManifestHandler(BaseHTTPRequestHandler):
-    """Simple handler that returns a manifest JSON for GET /manifest"""
-
-    # Static manifest for this demo
     MANIFEST = {
         "packages": {
             "openssl": "1.1.1k",
@@ -45,7 +45,7 @@ class ManifestHandler(BaseHTTPRequestHandler):
             node_info = {
                 "node": self.server.node_name,
                 "ip": self.server.node_ip,
-                "port": self.server.server_port,
+                "port": self.server.server_port
             }
             body = json.dumps({**node_info, **self.MANIFEST}, indent=2)
             self.wfile.write(body.encode("utf-8"))
@@ -55,9 +55,7 @@ class ManifestHandler(BaseHTTPRequestHandler):
             self.wfile.write(b"Not Found")
 
     def log_message(self, format, *args):
-        """Suppress noisy default logging."""
-        return
-
+        return  # suppress logging
 
 def start_http_server(node_name, ip, port):
     server = HTTPServer((ip, port), ManifestHandler)
@@ -68,28 +66,23 @@ def start_http_server(node_name, ip, port):
     t.start()
     return server
 
-
-# ------------------- MDNS ADVERTISER -------------------
+# ------------------- MDNS -------------------
 
 def advertise_service(node_name, ip, port):
     zeroconf = Zeroconf()
-    desc = {
-        "node": node_name,
-        "note": "pkghive node w/ manifest"
-    }
+    desc = {"node": node_name, "note": "pkghive node w/ manifest"}
     info = ServiceInfo(
-        "_pkghive._tcp.local.",
-        f"{node_name}._pkghive._tcp.local.",
+        SERVICE_TYPE,
+        f"{node_name}.{SERVICE_TYPE}",
         addresses=[socket.inet_aton(ip)],
         port=port,
         properties={k: v.encode("utf-8") for k, v in desc.items()},
     )
     zeroconf.register_service(info)
-    print(f"[mDNS] Registered service '{node_name}' ({ip}:{port}) as _pkghive._tcp.local.")
+    print(f"[mDNS] Registered service '{node_name}' ({ip}:{port}) as {SERVICE_TYPE}")
     return zeroconf, info
 
-
-# ------------------- MAIN ENTRY -------------------
+# ------------------- MAIN -------------------
 
 def main():
     if len(sys.argv) < 3:
@@ -113,7 +106,6 @@ def main():
         zeroconf.unregister_service(info)
         zeroconf.close()
         print("Node stopped cleanly.")
-
 
 if __name__ == "__main__":
     main()
