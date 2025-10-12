@@ -21,6 +21,16 @@ query)
     echo "TODO: query not implemented yet"
     exit 0
     ;;
+upgrade)
+    # First, run a search
+
+    # Next, pull in versioning manifests from the http endpoints
+
+    # Then, compare to local versions
+
+    # Finally, let the user know which nodes have newer versions and install them if prompted to
+
+    ;;
 *)
     echo "Usage: pkghive <serve|search|query>"
     exit 1

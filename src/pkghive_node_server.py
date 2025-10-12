@@ -120,9 +120,9 @@ def advertise_service(node_name, ip, port):
 def main():
     ip = get_local_ip()
     port = DEFAULT_PORT
-    node_name = f"pkghive-node-{port}-{int(time.time() % 1000)}"
 
     http_server, actual_port = start_http_server(ip, port)
+    node_name = f"pkghive-node-{actual_port}-{int(time.time() % 1000)}"
     print(f"PKGHIVE_NODE_STARTED::{node_name}::{ip}:{actual_port}", flush=True)
 
     zeroconf, info = advertise_service(node_name, ip, actual_port)
