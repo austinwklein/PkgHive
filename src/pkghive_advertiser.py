@@ -57,3 +57,7 @@ if __name__ == "__main__":
     node = sys.argv[1]
     port = int(sys.argv[2])
     advertise(node, port)
+
+def update_service(self, zeroconf, type_, name):
+    """Handle updates to existing services (future-proof for Zeroconf)."""
+    pass
