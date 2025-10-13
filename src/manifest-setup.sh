@@ -33,6 +33,7 @@ echo "Setting up PkgHive for Node-$NODE"
 sudo mkdir -p /var/cache/pkghive/
 sudo rm -rf /var/cache/pkghive/*
 sudo chown -R root:austinwklein /var/cache/pkghive
+sudo chmod g+s /var/cache/pkghive/
 sudo chmod 0775 -R /var/cache/pkghive
 
 # Function to create package files
