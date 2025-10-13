@@ -30,17 +30,17 @@ done
 echo "Setting up PkgHive for Node-$NODE"
 
 # Setup directory
-sudo mkdir -p /var/cache/pkghive/
+sudo mkdir -p /var/cache/pkghive
 sudo rm -rf /var/cache/pkghive/*
 sudo chown -R root:austinwklein /var/cache/pkghive
-sudo chmod g+s /var/cache/pkghive/
-sudo chmod 0775 -R /var/cache/pkghive
+sudo chmod -R 2775 /var/cache/pkghive
 
 # Function to create package files
 create_package() {
     local pkg_name=$1
     local version=$2
     echo "{\"version\": \"$version\"}" | sudo tee "/var/cache/pkghive/$pkg_name.json" > /dev/null
+    sudo chmod 775 "/var/cache/pkghive/$pkg_name.json"
 }
 
 # Case block for each node (0-9), each with 10 packages (real Linux package names)
