@@ -36,6 +36,14 @@ def get_local_ip():
         return "127.0.0.1"
 
 
+def get_local_hostname():
+    try:
+        hostname = socket.gethostname()
+        return hostname
+    except socket.error as e:
+        print(f"Error getting hostname: {e}")
+        return None
+
 def load_manifests():
     """Load manifest JSON files from PKG_DIR."""
     manifests = {}
@@ -120,9 +128,10 @@ def advertise_service(node_name, ip, port):
 def main():
     ip = get_local_ip()
     port = DEFAULT_PORT
+    host = get_local_hostname()
 
     http_server, actual_port = start_http_server(ip, port)
-    node_name = f"pkghive-node-{actual_port}-{int(time.time() % 1000)}"
+    node_name = f"pkghive-node-{host}-{int(time.time() % 1000)}"  # The time portion is used to make the name unique
     print(f"PKGHIVE_NODE_STARTED::{node_name}::{ip}:{actual_port}", flush=True)
 
     zeroconf, info = advertise_service(node_name, ip, actual_port)
