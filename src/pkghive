@@ -124,8 +124,6 @@ except Exception as e:
         fi
     done
 
-    echo "${NEWER_VERSIONS[@]}"
-
     # Display results
     if [ ${#NEWER_VERSIONS[@]} -eq 0 ]; then
         echo ""
