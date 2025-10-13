@@ -1,8 +1,8 @@
 # PkgHive
 
 - Developer: Austin Klein  
-- Contact: Austin@KleinDesigns.tech  
-- Repository: https://github.com/AustinKlein/PkgHive
+- Contact: austin@kleindesigns.tech  
+- Repository: https://github.com/austinwklein/PkgHive
 
 ## Problem Statement
 As a developer in a home lab setting, I find myself consistently re-downloading the same rpm packages for system upgrades across many project VMs. This process takes more time to do via the internet than it would take to send these RPM packages locally. Additionally, and more importantly, when downloading system upgrades that may be up to 4 GB in size, this can really eat up bandwidth allowances and throughput to the internet.  
