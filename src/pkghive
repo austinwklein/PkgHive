@@ -74,15 +74,13 @@ upgrade)
 
     # Fetch and compare remote versions
     for endpoint in $NODE_ENDPOINTS; do
-        echo "$endpoint"
         manifest=$(curl -s "http://$endpoint/manifest" --connect-timeout 2 --max-time 5)
-        echo "$manifest"
 
         if [ $? -eq 0 ] && [ -n "$manifest" ]; then
             # Parse packages from manifest using Python
             while IFS='|' read -r pkg_name remote_version; do
-                # Debugging
-                echo "while IFS section, pkg: $pkg_name, remote_version: $remote_version"
+                # Debugging fixme
+                # echo "while IFS section, pkg: $pkg_name, remote_version: $remote_version"
 
                 # Skip if not a version field
                 [[ "$remote_version" =~ ^[0-9]+\.[0-9]+ ]] || continue
@@ -91,20 +89,25 @@ upgrade)
                 
                 # Simple version comparison (assumes semantic versioning)
                 if [ "$local_version" != "unknown" ]; then
-                    # Compare versions (this is a simplified comparison)
-                    if printf '%s\n%s\n' "$local_version" "$remote_version" | sort -V -C; then
-                        : # local >= remote, do nothing
-                    else
-                        # Remote is newer
-                        current_best="${NEWER_VERSIONS[$pkg_name]:-0.0}"
-                        if printf '%s\n%s\n' "$current_best" "$remote_version" | sort -V -C; then
-                            : # current best >= remote
-                        else
-                            NEWER_VERSIONS[$pkg_name]=$remote_version
-                            NEWER_SOURCES[$pkg_name]=$endpoint
-                        fi
-                    fi
-                fi
+
+    # Debugging fixme
+    # echo "Comparisons: Local Version: $local_version, Remote Version: $remote_version"
+
+    # Compare versions (this is a simplified comparison)
+    # Print remote FIRST, then local - if already sorted, remote <= local (no update needed)
+    if printf '%s\n%s\n' "$remote_version" "$local_version" | sort -V -C; then
+        : # remote <= local, do nothing
+    else
+        # Remote is newer (local < remote)
+        current_best="${NEWER_VERSIONS[$pkg_name]:-0.0}"
+        if printf '%s\n%s\n' "$remote_version" "$current_best" | sort -V -C; then
+            : # remote <= current best
+        else
+            NEWER_VERSIONS[$pkg_name]=$remote_version
+            NEWER_SOURCES[$pkg_name]=$endpoint
+        fi
+    fi
+fi
             done < <(echo "$manifest" | $PYTHON_CMD -c "
 import json
 import sys
@@ -120,7 +123,9 @@ except Exception as e:
 ")
         fi
     done
-    
+
+    echo "${NEWER_VERSIONS[@]}"
+
     # Display results
     if [ ${#NEWER_VERSIONS[@]} -eq 0 ]; then
         echo ""
