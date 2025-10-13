@@ -3,7 +3,6 @@
 # Usage:
 #   pkghive serve
 #   pkghive search
-#   pkghive query (TODO)
 
 PYTHON_CMD="python3"
 SRC_DIR="$(dirname "$(realpath "$0")")/../src"
@@ -16,10 +15,6 @@ serve)
     ;;
 search)
     exec $PYTHON_CMD "$SRC_DIR/pkghive_node_search.py" "${@:2}"
-    ;;
-query)
-    echo "TODO: query not implemented yet"
-    exit 0
     ;;
 upgrade)
     echo "Searching for PkgHive nodes with package updates..."
@@ -161,7 +156,7 @@ except Exception as e:
     fi
     ;;
 *)
-    echo "Usage: pkghive <serve|search|query>"
+    echo "Usage: pkghive <serve|search|upgrade>"
     exit 1
     ;;
 esac
