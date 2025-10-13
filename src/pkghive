@@ -22,14 +22,140 @@ query)
     exit 0
     ;;
 upgrade)
-    # First, run a search
+    echo "Searching for PkgHive nodes with package updates..."
+    
+    # First, run a search with timeout
+    NODES=$($PYTHON_CMD "$SRC_DIR/pkghive_node_search.py" --timeout 3.0 2>/dev/null)
+    
+    # Check if any nodes were discovered
+    if ! echo "$NODES" | grep -q "Discovered"; then
+        echo "No PkgHive nodes found on the network."
+        exit 0
+    fi
+    
+    # Parse node information and fetch manifests
+    echo "Fetching manifests from discovered nodes..."
+    
+    # Extract IP and port from search results
+    NODE_ENDPOINTS=$(echo "$NODES" | grep -oP '\d+\.\d+\.\d+\.\d+:\d+' | sort -u)
 
-    # Next, pull in versioning manifests from the http endpoints
+    # Debugging
+    # echo "$NODE_ENDPOINTS"
 
-    # Then, compare to local versions
+    if [ -z "$NODE_ENDPOINTS" ]; then
+        echo "No valid node endpoints found."
+        exit 0
+    fi
+    
+    # Load local versions from /var/cache/pkghive
+    LOCAL_PKG_DIR="/var/cache/pkghive"
+    declare -A LOCAL_VERSIONS
+    declare -A NEWER_VERSIONS
+    declare -A NEWER_SOURCES
 
-    # Finally, let the user know which nodes have newer versions and install them if prompted to
+    if [ -d "$LOCAL_PKG_DIR" ]; then
+        for pkg_file in "$LOCAL_PKG_DIR"/*.json; do
+            # Debugging
+            # echo "$pkg_file"
+            if [ -f "$pkg_file" ]; then
+                pkg_name=$(basename "$pkg_file" .json)
+                version=$(grep -oP '"version":\s*"\K[^"]+' "$pkg_file" 2>/dev/null || echo "unknown")
+                # Debugging
+                # echo "Pkg: $pkg_name, Version: $version"
+                LOCAL_VERSIONS[$pkg_name]=$version
+            fi
+        done
+    fi
 
+    printf "\nLOCAL_VERSIONS:\n"
+    for key in "${!LOCAL_VERSIONS[@]}"; do
+      echo "$key: ${LOCAL_VERSIONS[$key]}"
+    done
+
+    # Fetch and compare remote versions
+    for endpoint in $NODE_ENDPOINTS; do
+        echo "$endpoint"
+        manifest=$(curl -s "http://$endpoint/manifest" --connect-timeout 2 --max-time 5)
+        echo "$manifest"
+
+        if [ $? -eq 0 ] && [ -n "$manifest" ]; then
+            # Parse packages from manifest using Python
+            while IFS='|' read -r pkg_name remote_version; do
+                # Debugging
+                echo "while IFS section, pkg: $pkg_name, remote_version: $remote_version"
+
+                # Skip if not a version field
+                [[ "$remote_version" =~ ^[0-9]+\.[0-9]+ ]] || continue
+                
+                local_version="${LOCAL_VERSIONS[$pkg_name]:-0.0}"
+                
+                # Simple version comparison (assumes semantic versioning)
+                if [ "$local_version" != "unknown" ]; then
+                    # Compare versions (this is a simplified comparison)
+                    if printf '%s\n%s\n' "$local_version" "$remote_version" | sort -V -C; then
+                        : # local >= remote, do nothing
+                    else
+                        # Remote is newer
+                        current_best="${NEWER_VERSIONS[$pkg_name]:-0.0}"
+                        if printf '%s\n%s\n' "$current_best" "$remote_version" | sort -V -C; then
+                            : # current best >= remote
+                        else
+                            NEWER_VERSIONS[$pkg_name]=$remote_version
+                            NEWER_SOURCES[$pkg_name]=$endpoint
+                        fi
+                    fi
+                fi
+            done < <(echo "$manifest" | $PYTHON_CMD -c "
+import json
+import sys
+try:
+    data = json.load(sys.stdin)
+    manifests = data.get('manifests', {})
+    for pkg, info in manifests.items():
+        version = info.get('version', '')
+        if version:
+            print(f'{pkg}|{version}')
+except Exception as e:
+    pass
+")
+        fi
+    done
+    
+    # Display results
+    if [ ${#NEWER_VERSIONS[@]} -eq 0 ]; then
+        echo ""
+        echo "✓ All packages are up to date!"
+        exit 0
+    fi
+    
+    echo ""
+    echo "Available updates:"
+    echo "=================="
+    for pkg in "${!NEWER_VERSIONS[@]}"; do
+        local_ver="${LOCAL_VERSIONS[$pkg]:-not installed}"
+        remote_ver="${NEWER_VERSIONS[$pkg]}"
+        source="${NEWER_SOURCES[$pkg]}"
+        echo "  $pkg: $local_ver → $remote_ver (from $source)"
+    done
+    
+    echo ""
+    read -p "Would you like to download these updates? [y/N] " -n 1 -r
+    echo ""
+    
+    if [[ $REPLY =~ ^[Yy]$ ]]; then
+        echo "Downloading updates..."
+        for pkg in "${!NEWER_VERSIONS[@]}"; do
+            source="${NEWER_SOURCES[$pkg]}"
+            echo "  → Downloading $pkg ${NEWER_VERSIONS[$pkg]} from $source"
+            # In a real implementation, this would download the actual RPM package
+            # For the mock-up, we just update the JSON manifest
+            echo "{\"version\": \"${NEWER_VERSIONS[$pkg]}\"}" > "$LOCAL_PKG_DIR/$pkg.json"
+        done
+        echo ""
+        echo "✓ Updates downloaded successfully!"
+    else
+        echo "Update cancelled."
+    fi
     ;;
 *)
     echo "Usage: pkghive <serve|search|query>"
