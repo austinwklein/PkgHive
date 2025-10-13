@@ -2,7 +2,7 @@
 
 - Developer: Austin Klein  
 - Contact: Austin@KleinDesigns.tech  
-- Repository: https://github.com/AustinKlein/Dragonfly 
+- Repository: https://github.com/AustinKlein/PkgHive
 
 ## Problem Statement
 As a developer in a home lab setting, I find myself consistently re-downloading the same rpm packages for system upgrades across many project VMs. This process takes more time to do via the internet than it would take to send these RPM packages locally. Additionally, and more importantly, when downloading system upgrades that may be up to 4 GB in size, this can really eat up bandwidth allowances and throughput to the internet.  
@@ -16,12 +16,12 @@ The idea behind PkgHive is to create a distributed system that uses multicast DN
   - (There is no authentication or validation of the packages coming from other nodes)
 
 ## Tentative Development Road-Map 
-- [ ] Now:
+- [X] Now:
   - [X] Choose a language to develop in: **Python**
-  - [ ] Create a mock-up version of the system as proof-of-concept
-    - [ ] Make fake templates for the packages with metadata
-    - [ ] Choose a local package directory
-    - [ ] Add some fake packages
+  - [X] Create a mock-up version of the system as proof-of-concept
+    - [X] Make fake templates for the packages with metadata
+    - [X] Choose a local package directory
+    - [X] Add some fake packages
 - [ ] Future (Possible) Improvements: 
   - [ ] Use Phoenix Framework to create a web interface
   - [ ] Use a database to store the packages
