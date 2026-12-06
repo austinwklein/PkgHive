@@ -1,6 +1,6 @@
-# Test image for PkgHive nodes: minimal Fedora + the Python deps.
+# Test image for PkgHive nodes: Fedora 45 + the Python deps.
 # Build once:  podman build -t localhost/pkghive-node:dev -f test/Containerfile .
-FROM registry.fedoraproject.org/fedora-minimal:43
-RUN microdnf install -y python3 python3-pip zstd iproute procps-ng && microdnf clean all \
+FROM registry.fedoraproject.org/fedora:45
+RUN dnf install -y python3 python3-pip zstd iproute procps-ng && dnf clean all \
  && pip install --no-cache-dir zeroconf requests textual
 WORKDIR /opt/pkghive
