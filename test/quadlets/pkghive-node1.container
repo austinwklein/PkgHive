@@ -4,7 +4,7 @@ After=network-online.target pkghive-registry.service
 Wants=pkghive-registry.service
 
 [Container]
-Image=localhost:5050/pkghive-node:dev
+Image=registry.quadrunner-dev.ajklein/pkghive-node:dev
 ContainerName=pkghive-node1
 HostName=node1
 Network=hive.network
