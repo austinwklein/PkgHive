@@ -5,7 +5,7 @@ Description=PkgHive dashboard (Phoenix LiveView, mock data for now)
 Image=docker.io/library/elixir:1.18
 ContainerName=pkghive-dashboard
 Network=hive.network
-Volume=/home/quadrunner/pkghive/dashboard/web:/app:z
+Volume=/home/quadrunner/opt/pkghive/dashboard/web:/app:z
 WorkingDir=/app
 Environment=MIX_ENV=dev
 Exec=sh -c "mix local.hex --force && mix local.rebar --force && mix deps.get && mix phx.server"

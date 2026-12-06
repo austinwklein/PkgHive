@@ -2,7 +2,7 @@
 
 Everything below is done in the quadrunner GUI. Nothing needs a terminal.
 
-The repo is checked out to `/home/quadrunner/pkghive` (a folder the quadrunner user owns, so no root is needed)
+The repo is checked out to `/home/quadrunner/opt/pkghive` (a folder the quadrunner user owns, so no root is needed)
 and mounted into the containers at `/opt/pkghive`.
 
 1. **Registry:** Settings → Registries → Create a local registry. Name it `pkghive-registry`, publish it through the
@@ -13,7 +13,7 @@ and mounted into the containers at `/opt/pkghive`.
    address `https://github.com/austinwklein/PkgHive.git`, branch `hive-prototype`, Containerfile `test/Containerfile`,
    name `pkghive-node`, tag `dev`, push to the registry when done.
 4. **Hive:** Import quadlets → Git: same address and branch, folder `test/quadlets`, also clone to
-   `/home/quadrunner/pkghive`. Untick `pkghive-registry.container` (you already created it in step 1). Apply.
+   `/home/quadrunner/opt/pkghive`. Untick `pkghive-registry.container` (you already created it in step 1). Apply.
    Node 1 and the vault pre-download real Fedora upgrades into their dnf caches, so their first start is slow.
 5. **Try it:** run `python3 /opt/pkghive/src/pkghive_upgrade.py --dry-run` in `pkghive-node2` (its terminal or the
    container's exec in quadrunner, once that exists). It should report packages available from node 1 / the vault.
