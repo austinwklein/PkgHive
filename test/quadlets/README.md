@@ -8,8 +8,9 @@ images into another user's storage.
 
 1. Put this repo at `/opt/pkghive` on the server (or edit the `Volume=` lines).
 2. Create these quadlets first: `hive.network`, `pkghive-registry.container`. Start the registry.
-3. Allow plain HTTP to it, once, for the user that runs the containers (the `quadrunner` user under
-   quadrunner). Save as `~/.config/containers/registries.conf.d/pkghive.conf`:
+3. Allow plain HTTP to it. In quadrunner: Settings → Registries → add `localhost:5050`, type `v2`, HTTP ticked
+   (quadrunner writes Podman's `registries.conf.d` entry for its user). Without quadrunner, save this as
+   `~/.config/containers/registries.conf.d/pkghive.conf` for the user that runs the containers:
    ```
    [[registry]]
    location = "localhost:5050"
@@ -22,8 +23,6 @@ images into another user's storage.
    should report packages available from node 1 / the vault.
 7. Dashboard: http://SERVER:4000 (mock data until the node endpoints exist).
 
-Quadrunner's Registries… setting (host `localhost:5050`, type v2, "http") lets its New page search this
-registry. It does not change how Podman pulls; step 3 is what lets Podman pull over HTTP.
 
 Reset: stop the `pkghive-*` units and `podman rm -f` the nodes. Nothing touches the host's dnf.
 Unknowns to verify: multicast between containers on a rootless network, and that dnf reuses files
