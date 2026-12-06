@@ -1,9 +1,10 @@
 [Unit]
 Description=PkgHive test vault (archive node)
-After=network-online.target
+After=network-online.target pkghive-registry.service
+Wants=pkghive-registry.service
 
 [Container]
-Image=localhost/pkghive-node:dev
+Image=localhost:5050/pkghive-node:dev
 ContainerName=pkghive-vault
 HostName=vault-01
 Network=hive.network
@@ -17,6 +18,7 @@ PublishPort=5010:5000
 
 [Service]
 Restart=on-failure
+RestartSec=15
 TimeoutStartSec=900
 
 [Install]

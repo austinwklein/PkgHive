@@ -1,9 +1,10 @@
 [Unit]
 Description=PkgHive test peer 2
-After=network-online.target
+After=network-online.target pkghive-registry.service
+Wants=pkghive-registry.service
 
 [Container]
-Image=localhost/pkghive-node:dev
+Image=localhost:5050/pkghive-node:dev
 ContainerName=pkghive-node2
 HostName=node2
 Network=hive.network
@@ -14,6 +15,7 @@ PublishPort=5002:5000
 
 [Service]
 Restart=on-failure
+RestartSec=15
 TimeoutStartSec=900
 
 [Install]
