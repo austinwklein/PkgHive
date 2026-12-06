@@ -8,7 +8,7 @@ Image=registry.quadrunner-dev.ajklein/pkghive-node:dev
 ContainerName=pkghive-node2
 HostName=node2
 Network=hive.network
-Volume=/opt/pkghive:/opt/pkghive:ro,z
+Volume=/home/quadrunner/pkghive:/opt/pkghive:ro,z
 Environment=WARM=0
 Exec=/opt/pkghive/test/node-entry.sh
 PublishPort=5002:5000

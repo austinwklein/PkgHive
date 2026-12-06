@@ -8,7 +8,7 @@ Image=registry.quadrunner-dev.ajklein/pkghive-node:dev
 ContainerName=pkghive-vault
 HostName=vault-01
 Network=hive.network
-Volume=/opt/pkghive:/opt/pkghive:ro,z
+Volume=/home/quadrunner/pkghive:/opt/pkghive:ro,z
 Volume=pkghive-vault-cache:/var/cache/libdnf5
 Environment=WARM=1
 Environment=MAX_VERSIONS=8
