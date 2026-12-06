@@ -8,7 +8,7 @@ ContainerName=pkghive-vault
 HostName=vault-01
 Network=hive.network
 Volume=/opt/pkghive:/opt/pkghive:ro,z
-Volume=pkghive-vault-cache.volume:/var/cache/libdnf5
+Volume=pkghive-vault-cache:/var/cache/libdnf5
 Environment=WARM=1
 Environment=MAX_VERSIONS=8
 Environment=MAX_CACHE_GB=200
