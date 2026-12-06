@@ -2,7 +2,7 @@
 Description=PkgHive dashboard (Phoenix LiveView, mock data for now)
 
 [Container]
-Image=docker.io/library/elixir:1.18
+Image=docker.io/library/elixir:1.20-otp-28
 ContainerName=pkghive-dashboard
 Network=hive.network
 Volume=/home/quadrunner/opt/pkghive/dashboard/web:/app:z
