@@ -1,0 +1,62 @@
+<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PkgHive · Good evening, Austin</title><link rel="stylesheet" href="style.css"><script src="theme.js"></script></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-overview" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></symbol>
+<symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M10 10.5L6.5 7.5M14 10.5l3.5-3M10 13.5l-3.5 3M14 13.5l3.5 3"/></symbol>
+<symbol id="i-packages" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+<symbol id="i-vault" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 002 2h10a2 2 0 002-2V9M10 13h4"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 004-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></symbol>
+</defs></svg>
+<aside class="rail">
+  <div class="brand"><div class="hex">P</div>PkgHive</div>
+  <a class="nav on" href="index.html"><svg class="ic"><use href="#i-overview"/></svg>Overview</a>
+  <a class="nav " href="network.html"><svg class="ic"><use href="#i-network"/></svg>Network</a>
+  <a class="nav " href="packages.html"><svg class="ic"><use href="#i-packages"/></svg>Packages</a>
+  <a class="nav " href="vault.html"><svg class="ic"><use href="#i-vault"/></svg>Vault<span class="tag">ARCHIVE</span></a>
+  <a class="nav " href="settings.html"><svg class="ic"><use href="#i-settings"/></svg>Settings</a>
+  <div class="foot"><b>Home lab</b>7 nodes · 6 online<br>Fedora 43 · x86_64</div>
+</aside>
+<main>
+  <div class="top"><div><h1>Good evening, Austin</h1><div class="sub">Your hive has been busy this week.</div></div><div class="sp"></div><div class="search">Search packages or nodes…</div><div class="live"><span class="dot"></span>Live</div><button class="iconbtn" id="themeBtn" aria-label="Appearance"><svg class="ic"><use href="#i-palette"/></svg></button><div class="avatar"></div><div class="pop" id="themePop"></div></div>
+<div class="grid cols-hero">
+  <div class="hero" style="display:flex;flex-direction:column">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="eyebrow">Internet bandwidth saved · December</span><span class="chip">▲ 18% vs Nov</span></div>
+    <div class="big" style="margin:18px 0 8px">48.2<small>GB</small></div>
+    <div style="opacity:.78;font-size:15px;max-width:440px">Your nodes shared 312 packages locally instead of downloading them again.</div>
+    <svg viewBox="0 0 640 150" preserveAspectRatio="none" style="width:100%;height:150px;margin-top:auto;padding-top:22px;display:block">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent)" stop-opacity=".55"/><stop offset="1" style="stop-color:var(--accent)" stop-opacity="0"/></linearGradient></defs>
+      <path d="M0 120 C60 110 90 90 140 96 S230 70 280 78 360 40 420 52 520 24 580 30 620 18 640 14 V150 H0Z" fill="url(#g)"/>
+      <path d="M0 120 C60 110 90 90 140 96 S230 70 280 78 360 40 420 52 520 24 580 30 620 18 640 14" fill="none" style="stroke:var(--accent)" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <div style="display:flex;gap:10px;margin-top:14px"><span class="chip">1W</span><span class="chip" style="background:#fff;color:#0c1a15">1M</span><span class="chip">3M</span><span class="chip">All</span></div>
+  </div>
+  <div class="grid" style="grid-template-rows:1fr 1fr">
+    <div class="card stat"><span class="eyebrow">Peer hit rate</span><div class="v">87%</div><div class="bar g"><span style="width:87%"></span></div><div class="d" style="margin-top:12px"><span class="up">▲ 6%</span> served from LAN or vault, rest from mirror</div></div>
+    <div class="card stat"><span class="eyebrow">Verified transfers</span><div class="v">312 <span style="font-size:15px;color:var(--muted);font-weight:600">/ 312</span></div><div class="d">Every file matched its repo SHA‑256. <span class="chip g" style="margin-left:4px">0 rejected</span></div></div>
+  </div>
+</div>
+
+<div class="grid cols-3" style="margin-top:20px">
+  <div class="card"><h3>Pending upgrades <small>Fedora 43 · from dnf</small></h3>
+    <div class="big" style="font-size:44px">23</div>
+    <div style="color:var(--muted);font-size:13px;margin:8px 0 18px">19 from peers &amp; vault · 4 from mirror (1.1 GB)</div>
+    <div class="bar" style="height:14px"><span style="width:83%;background:linear-gradient(90deg,#7BE0A8,#2fcf7f)"></span><span style="width:17%"></span></div>
+    <div class="push"><span class="pill">Fetch from peers</span></div></div>
+  <div class="card"><h3>Cache storage <small>this node</small></h3>
+    <div style="display:flex;align-items:center;gap:22px">
+      <svg class="ring" viewBox="0 0 120 120" width="120"><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--track)" stroke-width="14"/><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--accent)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="188" transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-weight="800" font-size="24">40%</text></svg>
+      <div><div style="font-weight:800;font-size:22px">8.1 GB</div><div style="color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5">of 20 GB limit<br>112 RPMs · 3 versions each</div></div></div>
+    <div class="push"><span class="pill ghost">Prune now</span></div></div>
+  <div class="card"><h3>Top donors <small>this month</small></h3><div class="list">
+    <div class="it"><div class="ico" style="background:var(--soft);color:var(--accent-text)">vt</div><div><div class="t">vault-01 <span class="chip a">archive</span></div><div class="s">311 files · F42, F43</div></div><div class="r">26.8 GB</div></div>
+    <div class="it"><div class="ico" style="background:var(--warn-bg);color:var(--warn-fg)">fb</div><div><div class="t">fedora-build</div><div class="s">142 files</div></div><div class="r">21.4 GB</div></div>
+    <div class="it"><div class="ico" style="background:var(--ok-bg);color:var(--ok-fg)">nc</div><div><div class="t">nextcloud-vm</div><div class="s">96 files</div></div><div class="r">14.9 GB</div></div></div></div>
+</div>
+
+<div class="card" style="margin-top:20px"><h3>Recent activity <small>live</small></h3><div class="list">
+  <div class="it"><div class="ico" style="background:var(--ok-bg);color:var(--ok-fg)">✓</div><div><div class="t">kernel-core 6.12.9-200 <span class="chip g">verified</span> <span class="ntag rel">F43 · updates</span></div><div class="s">vault-01 → dev-sandbox · <span class="mono">3f9a…c21e</span></div></div><div class="r">78.4 MB<div class="s">2 min ago</div></div></div>
+  <div class="it"><div class="ico" style="background:var(--ok-bg);color:var(--ok-fg)">✓</div><div><div class="t">firefox 134.0-1 <span class="chip g">verified</span> <span class="ntag rel">F43 · updates</span></div><div class="s">nextcloud-vm → fedora-build · <span class="mono">a71b…09d4</span></div></div><div class="r">64.1 MB<div class="s">9 min ago</div></div></div>
+  <div class="it"><div class="ico" style="background:var(--warn-bg);color:var(--warn-fg)">↗</div><div><div class="t">gcc 14.2.1-6 <span class="chip y">mirror fallback</span> <span class="ntag rel">F43 · fedora</span></div><div class="s">No donor held this hash</div></div><div class="r">38.9 MB<div class="s">24 min ago</div></div></div>
+  <div class="it"><div class="ico" style="background:var(--bad-bg);color:var(--bad-fg)">!</div><div><div class="t">libvirt 10.6.0-1 <span class="chip r">rejected</span></div><div class="s">Hash mismatch from test-vm · discarded</div></div><div class="r">—<div class="s">1 hr ago</div></div></div>
+</div></div>
+</main></body></html>

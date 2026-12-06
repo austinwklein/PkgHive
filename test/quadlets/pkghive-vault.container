@@ -1,0 +1,23 @@
+[Unit]
+Description=PkgHive test vault (archive node)
+After=network-online.target
+
+[Container]
+Image=localhost/pkghive-node:dev
+ContainerName=pkghive-vault
+HostName=vault-01
+Network=hive.network
+Volume=/opt/pkghive:/opt/pkghive:ro,z
+Volume=pkghive-vault-cache.volume:/var/cache/libdnf5
+Environment=WARM=1
+Environment=MAX_VERSIONS=8
+Environment=MAX_CACHE_GB=200
+Exec=/opt/pkghive/test/node-entry.sh
+PublishPort=5010:5000
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

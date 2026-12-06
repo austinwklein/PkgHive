@@ -1,0 +1,28 @@
+/* Additions for the LiveView prototype. style.css is the unchanged mockup design. */
+.map{position:relative;padding:0;overflow:hidden;background:radial-gradient(80% 80% at 50% 45%,var(--card2),var(--card))}
+.map-h{padding:24px 26px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+#map{width:100%;display:block;aspect-ratio:820/600;max-height:680px}
+.node{cursor:pointer}.node .hx{transition:transform .2s;transform-box:fill-box;transform-origin:center}
+.node:hover .hx,.node.sel .hx{transform:scale(1.08)}
+.node.sel .halo{opacity:1}.halo{opacity:0;transition:.2s}
+.node text{font-family:inherit;pointer-events:none}
+.lbl{fill:var(--ink);font-weight:700}.sublbl{fill:var(--muted)}
+#map.dense .lbl,#map.dense .sublbl{display:none}
+#map.dense .node:hover .lbl,#map.dense .node.sel .lbl{display:block}
+.edge{stroke:var(--accent);stroke-opacity:.38;stroke-width:2;stroke-dasharray:5 7;fill:none}.edge.off{stroke:var(--muted);stroke-opacity:.25;stroke-dasharray:2 7}
+.legend{display:flex;gap:18px;flex-wrap:wrap;padding:0 26px 22px;font-size:12.5px;color:var(--muted);font-weight:600}.legend i{display:inline-block;width:11px;height:12px;margin-right:7px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);vertical-align:-1px}
+.empty{fill:var(--muted);font-size:15px;font-weight:600}
+/* interactive bits */
+button.pill,button.chip,.seg button,button.range{font-family:inherit}
+.range-chip{cursor:pointer;border:0}
+.slide{position:relative}.slide input[type=range]{position:absolute;left:0;right:0;top:-9px;height:26px;width:100%;opacity:0;cursor:pointer}
+.toggle{cursor:pointer}.cursor{cursor:pointer}
+.toast{position:fixed;right:28px;bottom:28px;z-index:50;background:var(--ink);color:var(--card);padding:14px 20px;border-radius:16px;font-weight:600;font-size:14px;box-shadow:0 18px 50px rgba(0,0,0,.3);animation:toast 4s forwards;pointer-events:none;max-width:340px}
+.toast.err{background:var(--bad-fg);color:#fff}
+@keyframes toast{0%{opacity:0;transform:translateY(12px)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translateY(6px)}}
+.fadein{animation:fadein .5s}@keyframes fadein{from{opacity:0;transform:translateY(-6px)}}
+.progress{height:6px;margin-top:10px}
+@media (max-width:640px){.toast{bottom:92px;right:16px;left:16px}}
+
+/* LiveView wraps each page in a div; make it layout-transparent so rail + main stay side by side */
+[data-phx-main]{display:contents}

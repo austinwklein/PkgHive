@@ -1,0 +1,48 @@
+<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PkgHive · Settings</title><link rel="stylesheet" href="style.css"><script src="theme.js"></script></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-overview" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></symbol>
+<symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M10 10.5L6.5 7.5M14 10.5l3.5-3M10 13.5l-3.5 3M14 13.5l3.5 3"/></symbol>
+<symbol id="i-packages" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+<symbol id="i-vault" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 002 2h10a2 2 0 002-2V9M10 13h4"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 004-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></symbol>
+</defs></svg>
+<aside class="rail">
+  <div class="brand"><div class="hex">P</div>PkgHive</div>
+  <a class="nav " href="index.html"><svg class="ic"><use href="#i-overview"/></svg>Overview</a>
+  <a class="nav " href="network.html"><svg class="ic"><use href="#i-network"/></svg>Network</a>
+  <a class="nav " href="packages.html"><svg class="ic"><use href="#i-packages"/></svg>Packages</a>
+  <a class="nav " href="vault.html"><svg class="ic"><use href="#i-vault"/></svg>Vault<span class="tag">ARCHIVE</span></a>
+  <a class="nav on" href="settings.html"><svg class="ic"><use href="#i-settings"/></svg>Settings</a>
+  <div class="foot"><b>Home lab</b>7 nodes · 6 online<br>Fedora 43 · x86_64</div>
+</aside>
+<main>
+  <div class="top"><div><h1>Settings</h1><div class="sub">Same options as the terminal UI · syncs to /etc/pkghive/config.toml</div></div><div class="sp"></div><div class="search">Search packages or nodes…</div><div class="live"><span class="dot"></span>Live</div><button class="iconbtn" id="themeBtn" aria-label="Appearance"><svg class="ic"><use href="#i-palette"/></svg></button><div class="avatar"></div><div class="pop" id="themePop"></div></div>
+<div class="grid cols-set" style="align-items:start">
+  <div class="grid">
+    <div class="card"><h3>Appearance <small>saved in this browser</small></h3><div id="appearance"></div></div>
+    <div class="card"><h3>Node role <small>decentralized · optional</small></h3>
+      <div class="seg" style="align-self:flex-start;margin-bottom:18px"><span>Peer</span><span class="on">Archive (vault)</span></div>
+      <div class="list">
+      <div class="it" style="display:block"><div style="display:flex;justify-content:space-between;font-weight:700"><span>Versions kept per package</span><span>8</span></div><div class="s" style="margin:4px 0 12px">Archive nodes keep this many versions back, not just the latest.</div><div class="bar" style="height:8px"><span style="width:60%"></span></div></div>
+      <div class="it" style="display:block"><div style="display:flex;justify-content:space-between;font-weight:700"><span>Storage allotted</span><span>1 TB</span></div><div class="s" style="margin:4px 0 12px">Oldest versions roll off first once this is full.</div><div class="bar" style="height:8px"><span style="width:41%"></span></div></div>
+      <div class="it"><div style="flex:1"><div class="t">Releases to keep</div><div class="s" style="margin-bottom:8px">Each file is tagged release · arch · repo.</div><span class="chip a">F44</span> <span class="chip a">F43</span> <span class="chip a">F42</span> <span class="chip">F41</span></div></div>
+      <div class="it"><div><div class="t">Fill from peers</div><div class="s">Copy verified packages other nodes download.</div></div><div class="r"><div class="toggle on"></div></div></div>
+      <div class="it"><div><div class="t">Scheduled mirror sync</div><div class="s">Run dnf reposync nightly for tracked releases.</div></div><div class="r"><div class="toggle "></div></div></div></div></div>
+    <div class="card"><h3>Storage <small>rolling cache</small></h3><div class="list">
+      <div class="it" style="display:block"><div style="display:flex;justify-content:space-between;font-weight:700"><span>Versions to keep per package</span><span>3</span></div><div class="s" style="margin:4px 0 12px">Older cached RPMs past this count are pruned first.</div><div class="bar" style="height:8px"><span style="width:30%"></span></div></div>
+      <div class="it" style="display:block"><div style="display:flex;justify-content:space-between;font-weight:700"><span>Cache size limit</span><span>20 GB</span></div><div class="s" style="margin:4px 0 12px">Evicts files when the cache grows past this.</div><div class="bar" style="height:8px"><span style="width:40%"></span></div></div>
+      <div class="it" style="display:block"><div style="display:flex;justify-content:space-between;font-weight:700"><span>Keep disk free</span><span>5 GB</span></div><div class="s" style="margin:4px 0 12px">Also evict when free space drops below this.</div><div class="bar" style="height:8px"><span style="width:15%"></span></div></div>
+      <div class="it"><div><div class="t">Eviction policy</div><div class="s">Which files go first when over the limit.</div></div><div class="r"><div class="seg"><span class="on">Oldest</span><span>Largest</span><span>LRU</span></div></div></div></div></div>
+    <div class="card"><h3>Sharing &amp; discovery</h3><div class="list">
+      <div class="it"><div><div class="t">Fetch from LAN peers</div><div class="s">Off means dnf always uses the mirror.</div></div><div class="r"><div class="toggle on"></div></div></div>
+      <div class="it"><div><div class="t">Serve my cache to peers</div><div class="s">Let other nodes download from this machine.</div></div><div class="r"><div class="toggle on"></div></div></div>
+      <div class="it"><div><div class="t">Only share on this subnet</div><div class="s">Ignore nodes outside 192.168.1.0/24.</div></div><div class="r"><div class="toggle "></div></div></div>
+      <div class="it"><div><div class="t">Node server port</div><div class="s">Next free port is used if busy.</div></div><div class="r"><span class="pill ghost">5000</span></div></div></div></div>
+  </div>
+  <div class="card" style="position:sticky;top:24px"><h3>Preview <small>if saved now</small></h3>
+    <div style="text-align:center;padding:10px 0 20px"><svg class="ring" viewBox="0 0 120 120" width="150"><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--track)" stroke-width="14"/><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--accent)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="188" transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-weight="800" font-size="24">40%</text></svg><div style="font-weight:800;font-size:20px">8.1 / 20 GB</div></div>
+    <div class="list"><div class="it"><div class="t">Would prune</div><div class="r">0 files</div></div><div class="it"><div class="t">Disk free after</div><div class="r">41 GB</div></div></div>
+    <div class="push" style="display:flex;gap:10px"><span class="pill">Save changes</span><span class="pill ghost">Reset</span></div></div>
+</div>
+</main></body></html>

@@ -1,0 +1,111 @@
+<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PkgHive · Network</title><link rel="stylesheet" href="style.css"><script src="theme.js"></script></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-overview" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></symbol>
+<symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M10 10.5L6.5 7.5M14 10.5l3.5-3M10 13.5l-3.5 3M14 13.5l3.5 3"/></symbol>
+<symbol id="i-packages" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+<symbol id="i-vault" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 002 2h10a2 2 0 002-2V9M10 13h4"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 004-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></symbol>
+</defs></svg>
+<aside class="rail">
+  <div class="brand"><div class="hex">P</div>PkgHive</div>
+  <a class="nav " href="index.html"><svg class="ic"><use href="#i-overview"/></svg>Overview</a>
+  <a class="nav on" href="network.html"><svg class="ic"><use href="#i-network"/></svg>Network</a>
+  <a class="nav " href="packages.html"><svg class="ic"><use href="#i-packages"/></svg>Packages</a>
+  <a class="nav " href="vault.html"><svg class="ic"><use href="#i-vault"/></svg>Vault<span class="tag">ARCHIVE</span></a>
+  <a class="nav " href="settings.html"><svg class="ic"><use href="#i-settings"/></svg>Settings</a>
+  <div class="foot"><b>Home lab</b>7 nodes · 6 online<br>Fedora 43 · x86_64</div>
+</aside>
+<main>
+  <div class="top"><div><h1>Network</h1><div class="sub">Nodes discovered over mDNS on 192.168.1.0/24</div></div><div class="sp"></div><div class="search">Search packages or nodes…</div><div class="live"><span class="dot"></span>Live</div><button class="iconbtn" id="themeBtn" aria-label="Appearance"><svg class="ic"><use href="#i-palette"/></svg></button><div class="avatar"></div><div class="pop" id="themePop"></div></div>
+<style>
+.map{position:relative;padding:0;overflow:hidden;background:radial-gradient(80% 80% at 50% 45%,var(--card2),var(--card))}
+.map-h{padding:24px 26px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+#map{width:100%;display:block;aspect-ratio:820/600;max-height:680px}
+.node{cursor:pointer}.node .hx{transition:transform .2s;transform-box:fill-box;transform-origin:center}
+.node:hover .hx,.node.sel .hx{transform:scale(1.08)}
+.node.sel .halo{opacity:1}.halo{opacity:0;transition:.2s}
+.node text{font-family:inherit;pointer-events:none}
+.lbl{fill:var(--ink);font-weight:700}.sublbl{fill:var(--muted)}
+#map.dense .lbl,#map.dense .sublbl{display:none}
+#map.dense .node:hover .lbl,#map.dense .node.sel .lbl{display:block}
+.edge{stroke:var(--accent);stroke-opacity:.38;stroke-width:2;stroke-dasharray:5 7;fill:none}.edge.off{stroke:var(--muted);stroke-opacity:.25;stroke-dasharray:2 7}
+.legend{display:flex;gap:18px;flex-wrap:wrap;padding:0 26px 22px;font-size:12.5px;color:var(--muted);font-weight:600}.legend i{display:inline-block;width:11px;height:12px;margin-right:7px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);vertical-align:-1px}
+.empty{fill:var(--muted);font-size:15px;font-weight:600}
+</style>
+<div class="grid cols-net">
+  <div class="card map">
+    <div class="map-h"><div><span class="eyebrow">Topology</span><div style="font-weight:800;font-size:20px;margin-top:4px" id="count"></div></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="eyebrow">Demo nodes</span><div class="seg" id="demo"></div></div></div>
+    <svg id="map" viewBox="0 0 820 600" role="img" aria-label="Network topology"></svg>
+    <div class="legend"><span><i style="background:var(--accent)"></i>This node</span><span><i style="background:var(--hero2);outline:2px solid var(--accent)"></i>Archive (vault)</span><span><i style="background:hsl(calc(var(--h) + 190) 38% 40%)"></i>Peer</span><span><i style="background:var(--muted);opacity:.4"></i>Offline</span></div>
+  </div>
+  <div class="grid" style="align-content:start">
+    <div class="card" id="detail"></div>
+    <div class="card"><h3>Discovery log <small>mDNS</small></h3><div class="list">
+      <div class="it"><span class="dot"></span><div class="t" style="font-size:13.5px">media-vm joined</div><div class="r s" style="font-weight:500">12:04</div></div>
+      <div class="it"><span class="dot off"></span><div class="t" style="font-size:13.5px">test-vm went offline</div><div class="r s" style="font-weight:500">11:41</div></div>
+      <div class="it"><span class="dot"></span><div class="t" style="font-size:13.5px">vault-01 announced · role=archive</div><div class="r s" style="font-weight:500">11:02</div></div></div></div>
+  </div>
+</div>
+<script>
+const NAMES=['vault-01','fedora-build','nextcloud-vm','dev-sandbox','media-vm','test-vm','ci-runner','kube-w1','kube-w2','pi-hole','backup-box','lab-dns'];
+const REL=[['F43'],['F43'],['F43','F42'],['F43'],['F42'],['F43']];
+function makeNodes(n){return Array.from({length:n},(_,i)=>{
+  const name=NAMES[i]||('lab-node-'+String(i+1).padStart(2,'0'));
+  const archive=i===0;
+  return {name,role:archive?'archive':'peer',on:name!=='test-vm'&&i%7!==5,
+    gb:archive?412:Math.round(4+((i*37)%17)),cap:archive?1000:20,rpms:archive?5812:80+((i*53)%160),
+    served:(archive?26.8:Math.round((3+(i*29)%19)*10)/10),ms:1+(i*3)%9,ip:'192.168.1.'+(20+i),
+    rel:archive?['F43','F42']:REL[i%REL.length],arch:'x86_64',off:[140,190,250,300,100,330][i%6]};});}
+const W=820,H=600,CX=410,CY=300,SVGNS='http://www.w3.org/2000/svg';
+const hexPts=(r,cx=0,cy=0)=>[0,1,2,3,4,5].map(k=>{const a=(-90+60*k)*Math.PI/180;return (cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1)}).join(' ');
+let N=+(new URLSearchParams(location.search).get('n')??6),SEL=N?1:0,nodes=[];
+function layout(total){ // returns {pos:[{x,y}], R}
+  const shown=Math.min(total,36), rings=shown<=6?1:shown<=18?2:3;
+  const geo={1:[[210,160]],2:[[165,135],[335,240]],3:[[135,110],[255,195],[372,262]]}[rings];
+  const caps=[6,12,18], R=shown<=6?46:shown<=18?36:27, pos=[];let left=shown;
+  for(let k=0;k<rings;k++){const m=k===rings-1?left:Math.min(caps[k],left);left-=m;
+    const start=-90+(k===0?(m===1?35:(m===2?0:0)):0)+(k%2?180/Math.max(m,1):0)+(m<6&&k===0?(m===2?90:m===3?30:0):0);
+    for(let j=0;j<m;j++){const a=(start+360*j/m)*Math.PI/180;pos.push({x:CX+geo[k][0]*Math.cos(a),y:CY+geo[k][1]*Math.sin(a)});}}
+  return {pos,R};}
+function draw(){
+  const svg=document.getElementById('map');nodes=makeNodes(N);
+  const shown=Math.min(N,36),over=N>36?N-35:0,L=layout(N>36?36:N),R=L.R,dense=R<30;
+  svg.classList.toggle('dense',dense);
+  const online=nodes.filter(n=>n.on).length+1;
+  document.getElementById('count').textContent=`${N+1} node${N?'s':''} · ${online} online`;
+  let h='';
+  if(N===0)h+=`<circle cx="${CX}" cy="${CY}" r="170" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 8"><animate attributeName="r" values="120;190;120" dur="4s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values="1;.2;1" dur="4s" repeatCount="indefinite"/></circle><text class="empty" x="${CX}" y="${CY+150}" text-anchor="middle">Listening for _pkghive._tcp nodes…</text>`;
+  const items=nodes.slice(0,over?35:shown);
+  items.forEach((n,i)=>{const p=L.pos[i];h+=`<line class="edge ${n.on?'':'off'}" x1="${CX}" y1="${CY}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}"/>`;});
+  [0,2,5].forEach(i=>{const n=items[i],p=L.pos[i];if(n&&n.on)h+=`<circle r="${dense?3.5:5}" style="fill:${i%2?'#2fcf7f':'var(--accent)'}"><animateMotion dur="${2.4+i*.4}s" repeatCount="indefinite" path="M${p.x.toFixed(1)} ${p.y.toFixed(1)}L${CX} ${CY}"/></circle>`;});
+  const hexNode=(cls,x,y,r,fill,txt,extra,idx,lbl,sub)=>`<g class="node ${cls}" data-i="${idx}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><title>${lbl}</title>
+    <polygon class="halo" points="${hexPts(r+9)}" fill="none" style="stroke:var(--accent)" stroke-width="3"/>
+    <g class="hx"><polygon points="${hexPts(r)}" style="fill:${fill}" ${extra}/>
+    <text y="${r*.13}" text-anchor="middle" fill="#fff" font-weight="800" font-size="${Math.max(11,r*.34)}">${txt}</text></g>
+    <text class="lbl" y="${r+18}" text-anchor="middle" font-size="13">${lbl}</text><text class="sublbl" y="${r+33}" text-anchor="middle" font-size="11">${sub}</text></g>`;
+  items.forEach((n,i)=>{const p=L.pos[i];
+    const fill=!n.on?'color-mix(in srgb,var(--muted) 45%,transparent)':n.role==='archive'?'var(--hero2)':`hsl(calc(var(--h) + ${n.off}) 38% 40%)`;
+    const ex=n.role==='archive'?'style="stroke:var(--accent);stroke-width:3.5;fill:var(--hero2)"':'';
+    h+=hexNode((n.on?'':'off ')+(i+1===SEL?'sel':''),p.x,p.y,R,fill,n.role==='archive'?'▤':(n.name.match(/^lab-node-0*(\d+)/)||[])[1]||n.name.slice(0,2),ex,i+1,n.name,n.on?`${n.gb} GB`:'offline');});
+  if(over){const p=L.pos[35];h+=`<g class="node" data-i="more" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})"><title>${over} more nodes</title><polygon points="${hexPts(R)}" style="fill:var(--card);stroke:var(--accent);stroke-width:2.5;stroke-dasharray:5 4"/><text y="5" text-anchor="middle" style="fill:var(--accent-text)" font-weight="800" font-size="14">+${over}</text></g>`;}
+  h+=hexNode(SEL===0?'sel':'',CX,CY,Math.min(R*1.3,58),'var(--accent)','TN','',0,'this-node','8.1 GB · you').replace('fill="#fff"','style="fill:var(--on-accent)"');
+  svg.innerHTML=h;
+  svg.querySelectorAll('.node').forEach(g=>g.addEventListener('click',()=>{if(g.dataset.i==='more')return;SEL=+g.dataset.i;draw();}));
+  detail();}
+function detail(){
+  const n=SEL===0?{name:'this-node',role:'self',on:1,gb:8.1,cap:20,rpms:112,served:12.3,ms:0,ip:'192.168.1.10',rel:['F43'],arch:'x86_64'}:nodes[SEL-1]||nodes[0];
+  if(!n){document.getElementById('detail').innerHTML='<h3>No peers yet</h3><div class="note">Start <b>pkghive serve</b> on another Fedora machine. It will appear here within a few seconds.</div>';return;}
+  const pct=Math.round(n.gb/n.cap*100),role=n.role==='archive'?'<span class="chip a">archive</span>':n.role==='self'?'<span class="chip b">you</span>':'';
+  document.getElementById('detail').innerHTML=`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="ico" style="background:var(--hero2);color:#fff;width:52px;height:52px;border-radius:18px">${n.name.slice(0,2)}</div><div><div style="font-weight:800;font-size:19px">${n.name} ${role}</div><div class="mono">${n.ip}:5000</div></div><span class="chip ${n.on?'g':'r'}" style="margin-left:auto">${n.on?'online':'offline'}</span></div>
+  <div class="grid" style="grid-template-columns:1fr 1fr;margin:22px 0;gap:14px"><div><div class="eyebrow">Cache</div><div style="font-weight:800;font-size:24px;margin-top:4px">${n.gb} GB</div></div><div><div class="eyebrow">RPMs</div><div style="font-weight:800;font-size:24px;margin-top:4px">${n.rpms}</div></div><div><div class="eyebrow">Served</div><div style="font-weight:800;font-size:24px;margin-top:4px">${n.served} GB</div></div><div><div class="eyebrow">Latency</div><div style="font-weight:800;font-size:24px;margin-top:4px">${n.ms} ms</div></div></div>
+  <div class="bar"><span style="width:${pct}%"></span></div><div style="font-size:12.5px;color:var(--muted);margin:8px 0 14px">${pct}% of ${n.cap>=1000?'1 TB':n.cap+' GB'} limit</div>
+  <div class="eyebrow" style="margin-bottom:6px">Advertises</div><div>${n.rel.map(r=>`<span class="ntag rel">${r}</span>`).join('')}<span class="ntag">${n.arch}</span><span class="ntag">fedora</span><span class="ntag">updates</span>${n.role==='archive'?'<span class="ntag">8 versions back</span>':''}</div>
+  <div class="push" style="display:flex;gap:10px"><span class="pill">View packages</span><span class="pill ghost">Ping</span></div>`;}
+const demo=document.getElementById('demo');
+[0,2,6,12,24,48].forEach(v=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>{N=v;SEL=Math.min(SEL,Math.max(N,0))||(N?1:0);if(N===0)SEL=0;draw();syncSeg();};demo.appendChild(b);});
+function syncSeg(){[...demo.children].forEach(b=>b.classList.toggle('on',+b.textContent===N));}
+draw();syncSeg();
+</script>
+</main></body></html>

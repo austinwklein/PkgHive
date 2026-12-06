@@ -14,8 +14,12 @@ import sys
 import threading
 import time
 import signal
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import shutil
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zeroconf import Zeroconf, ServiceInfo
+
+import pkghive_cache
+import pkghive_config
 
 SERVICE_TYPE = "_pkghive._tcp.local."
 PKG_DIR = "/var/cache/pkghive"
@@ -69,8 +73,39 @@ def load_manifests():
 # ------------------- HTTP Server -------------------
 
 class ManifestHandler(BaseHTTPRequestHandler):
+    def _blob(self, send_body):
+        """HEAD/GET /blob/<sha256>: serve an RPM from the dnf cache by hash."""
+        path = pkghive_cache.lookup(self.path[len("/blob/"):])
+        if not path:
+            self.send_response(404)
+            self.end_headers()
+            return
+        try:
+            size = os.path.getsize(path)
+            f = open(path, "rb") if send_body else None
+        except OSError:
+            self.send_response(404)
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-rpm")
+        self.send_header("Content-Length", str(size))
+        self.end_headers()
+        if f:
+            with f:
+                shutil.copyfileobj(f, self.wfile, 1024 * 1024)
+
+    def do_HEAD(self):
+        if self.path.startswith("/blob/"):
+            self._blob(send_body=False)
+        else:
+            self.send_response(404)
+            self.end_headers()
+
     def do_GET(self):
-        if self.path == "/manifest":
+        if self.path.startswith("/blob/"):
+            self._blob(send_body=True)
+        elif self.path == "/manifest":
             packages, manifests = load_manifests()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -89,7 +124,7 @@ def start_http_server(ip, port):
     """Start the HTTP server (auto-increment port if in use)."""
     while True:
         try:
-            server = HTTPServer((ip, port), ManifestHandler)
+            server = ThreadingHTTPServer((ip, port), ManifestHandler)
             break
         except OSError as e:
             if e.errno == 98:  # Address already in use
@@ -127,7 +162,7 @@ def advertise_service(node_name, ip, port):
 
 def main():
     ip = get_local_ip()
-    port = DEFAULT_PORT
+    port = pkghive_config.get("sharing", "port")
     host = get_local_hostname()
 
     http_server, actual_port = start_http_server(ip, port)

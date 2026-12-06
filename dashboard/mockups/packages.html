@@ -1,0 +1,32 @@
+<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PkgHive · Packages</title><link rel="stylesheet" href="style.css"><script src="theme.js"></script></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-overview" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></symbol>
+<symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M10 10.5L6.5 7.5M14 10.5l3.5-3M10 13.5l-3.5 3M14 13.5l3.5 3"/></symbol>
+<symbol id="i-packages" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+<symbol id="i-vault" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 002 2h10a2 2 0 002-2V9M10 13h4"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 004-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></symbol>
+</defs></svg>
+<aside class="rail">
+  <div class="brand"><div class="hex">P</div>PkgHive</div>
+  <a class="nav " href="index.html"><svg class="ic"><use href="#i-overview"/></svg>Overview</a>
+  <a class="nav " href="network.html"><svg class="ic"><use href="#i-network"/></svg>Network</a>
+  <a class="nav on" href="packages.html"><svg class="ic"><use href="#i-packages"/></svg>Packages</a>
+  <a class="nav " href="vault.html"><svg class="ic"><use href="#i-vault"/></svg>Vault<span class="tag">ARCHIVE</span></a>
+  <a class="nav " href="settings.html"><svg class="ic"><use href="#i-settings"/></svg>Settings</a>
+  <div class="foot"><b>Home lab</b>7 nodes · 6 online<br>Fedora 43 · x86_64</div>
+</aside>
+<main>
+  <div class="top"><div><h1>Packages</h1><div class="sub">What each node holds, compared with your repo metadata</div></div><div class="sp"></div><div class="search">Search packages or nodes…</div><div class="live"><span class="dot"></span>Live</div><button class="iconbtn" id="themeBtn" aria-label="Appearance"><svg class="ic"><use href="#i-palette"/></svg></button><div class="avatar"></div><div class="pop" id="themePop"></div></div>
+<div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;align-items:center"><span class="pill">All 112</span><span class="pill ghost">Upgradable 23</span><span class="pill ghost">On LAN or vault 19</span><span class="pill ghost">Mirror only 4</span><div class="sp"></div><span class="chip a">Release F43</span><span class="chip">x86_64</span><span class="chip">fedora · updates</span><div class="seg"><span class="on">Matrix</span><span>Cards</span></div></div>
+<div class="card" style="overflow-x:auto"><h3>Version matrix <small>✓ = node holds the exact SHA‑256 your dnf expects</small></h3>
+<table><tr><th>Package</th><th>fedora-build</th><th>nextcloud-vm</th><th>dev-sandbox</th><th>vault-01 ▤</th><th style="text-align:right">Size</th></tr>
+<tr><td><div style="font-weight:700">kernel-core</div><div class="mono">6.12.9-200.fc43 · 3f9a…c21e</div><span class="ntag rel">F43</span><span class="ntag">updates</span><span class="ntag">x86_64</span></td><td><span class="chip g">✓ match</span></td><td><span class="chip g">✓ match</span></td><td><span class="chip" title="Built for another Fedora release; different hash, never used">F42 · n/a</span></td><td><span class="chip g">✓ match</span></td><td style="text-align:right"><b>78 MB</b></td></tr>
+<tr><td><div style="font-weight:700">firefox</div><div class="mono">134.0-1.fc43 · a71b…09d4</div><span class="ntag rel">F43</span><span class="ntag">updates</span><span class="ntag">x86_64</span></td><td><span class="mono">—</span></td><td><span class="chip g">✓ match</span></td><td><span class="chip g">✓ match</span></td><td><span class="chip g">✓ match</span></td><td style="text-align:right"><b>64 MB</b></td></tr>
+<tr><td><div style="font-weight:700">gcc</div><div class="mono">14.2.1-6.fc43 · 5c02…e7aa</div><span class="ntag rel">F43</span><span class="ntag">fedora</span><span class="ntag">x86_64</span></td><td><span class="mono">—</span></td><td><span class="mono">—</span></td><td><span class="mono">—</span></td><td><span class="mono">—</span></td><td style="text-align:right"><b>39 MB</b></td></tr>
+<tr><td><div style="font-weight:700">systemd</div><div class="mono">256.11-1.fc43 · 91de…4b10</div><span class="ntag rel">F43</span><span class="ntag">updates</span><span class="ntag">x86_64</span></td><td><span class="chip g">✓ match</span></td><td><span class="chip g">✓ match</span></td><td><span class="chip y">older</span></td><td><span class="chip g">✓ match</span></td><td style="text-align:right"><b>5.2 MB</b></td></tr>
+<tr><td><div style="font-weight:700">python3</div><div class="mono">3.13.1-2.fc43 · 07bc…fa33</div><span class="ntag rel">F43</span><span class="ntag">fedora</span><span class="ntag">x86_64</span></td><td><span class="chip g">✓ match</span></td><td><span class="mono">—</span></td><td><span class="chip g">✓ match</span></td><td><span class="chip g">✓ match</span></td><td style="text-align:right"><b>26 MB</b></td></tr>
+<tr><td><div style="font-weight:700">libvirt</div><div class="mono">10.6.0-1.fc43 · d84e…2c91</div><span class="ntag rel">F43</span><span class="ntag">updates</span><span class="ntag">x86_64</span></td><td><span class="chip y">older</span></td><td><span class="mono">—</span></td><td><span class="chip g">✓ match</span></td><td><span class="chip g">✓ match</span></td><td style="text-align:right"><b>9.8 MB</b></td></tr>
+</table>
+<div class="note" style="margin-top:20px"><b>Why F42 builds show as "n/a":</b> your node asks for the exact hash listed in <i>your</i> repo metadata. A package built for another Fedora release has a different hash, so it can never match, and it's never offered. Identical bytes would have identical hashes, so a shared file is always safe to use.</div></div>
+</main></body></html>

@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""
+PkgHive upgrade
+---------------
+1. Ask dnf which packages have upgrades (dnf stays the source of truth).
+2. Read the expected SHA-256 for each from the repo metadata dnf already
+   downloaded (primary.xml), never from a peer.
+3. Ask PkgHive nodes on the LAN whether they hold a file with that hash.
+4. Download from a donor, verify the hash while streaming, and drop the RPM
+   into dnf's package cache so `dnf upgrade` reuses it instead of the mirror.
+
+Anything missing or failing verification is simply left for dnf to fetch.
+"""
+
+import argparse
+import bz2
+import glob
+import gzip
+import hashlib
+import lzma
+import os
+import subprocess
+import sys
+import urllib.request
+import xml.etree.ElementTree as ET
+
+import pkghive_cache
+import pkghive_config
+from pkghive_node_search import discover
+
+NS = {"c": "http://linux.duke.edu/metadata/common",
+      "r": "http://linux.duke.edu/metadata/rpm"}
+CACHE_ROOTS = ["/var/cache/libdnf5", "/var/cache/dnf"]
+
+
+def dnf_bin():
+    for name in ("dnf5", "dnf"):
+        if subprocess.call(["which", name], stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL) == 0:
+            return name
+    sys.exit("dnf not found")
+
+
+def list_upgrades():
+    """Return [(name, epoch, version, release, arch, repoid)] from dnf."""
+    qf = r"%{name}|%{epoch}|%{version}|%{release}|%{arch}|%{reponame}\n"
+    out = subprocess.run([dnf_bin(), "repoquery", "--upgrades", "-q", "--queryformat", qf],
+                         capture_output=True, text=True)
+    if out.returncode != 0:
+        sys.exit(f"dnf repoquery failed:\n{out.stderr}")
+    rows = []
+    for line in out.stdout.splitlines():
+        parts = line.strip().split("|")
+        if len(parts) == 6:
+            rows.append(tuple(parts))
+    return rows
+
+
+def open_metadata(path):
+    if path.endswith(".gz"):
+        return gzip.open(path, "rb")
+    if path.endswith(".bz2"):
+        return bz2.open(path, "rb")
+    if path.endswith(".xz"):
+        return lzma.open(path, "rb")
+    if path.endswith(".zst"):
+        proc = subprocess.Popen(["zstd", "-dc", path], stdout=subprocess.PIPE)
+        return proc.stdout
+    return open(path, "rb")
+
+
+def repo_dirs(repoid):
+    dirs = []
+    for root in CACHE_ROOTS:
+        dirs.extend(glob.glob(os.path.join(root, f"{repoid}-*")))
+    return dirs
+
+
+def load_checksums(repoid):
+    """{(name, epoch, ver, rel, arch): (sha256, rpm_basename, packages_dir)}"""
+    result = {}
+    for d in repo_dirs(repoid):
+        for primary in glob.glob(os.path.join(d, "repodata", "*primary.xml*")):
+            with open_metadata(primary) as f:
+                for _ev, el in ET.iterparse(f):
+                    if el.tag != "{%s}package" % NS["c"]:
+                        continue
+                    ver = el.find("c:version", NS)
+                    csum = el.find("c:checksum", NS)
+                    loc = el.find("c:location", NS)
+                    if ver is not None and csum is not None and loc is not None \
+                            and csum.get("type") == "sha256":
+                        key = (el.findtext("c:name", namespaces=NS),
+                               ver.get("epoch", "0"), ver.get("ver"), ver.get("rel"),
+                               el.findtext("c:arch", namespaces=NS))
+                        result[key] = (csum.text.strip(),
+                                       os.path.basename(loc.get("href")),
+                                       os.path.join(d, "packages"))
+                    el.clear()
+    return result
+
+
+def find_donor(sha, nodes):
+    for n in nodes:
+        for addr in n["addresses"]:
+            url = f"http://{addr}:{n['port']}/blob/{sha}"
+            try:
+                req = urllib.request.Request(url, method="HEAD")
+                with urllib.request.urlopen(req, timeout=2) as r:
+                    if r.status == 200:
+                        return url
+            except Exception:
+                continue
+    return None
+
+
+def download_verified(url, sha, dest_dir, filename):
+    """Stream to a temp file, verify SHA-256, then atomically move into place."""
+    os.makedirs(dest_dir, exist_ok=True)
+    final = os.path.join(dest_dir, filename)
+    tmp = final + ".pkghive-part"
+    h = hashlib.sha256()
+    try:
+        with urllib.request.urlopen(url, timeout=10) as r, open(tmp, "wb") as f:
+            while True:
+                block = r.read(1024 * 1024)
+                if not block:
+                    break
+                h.update(block)
+                f.write(block)
+        if h.hexdigest() != sha:
+            print(f"    ! hash mismatch from donor, discarding")
+            os.unlink(tmp)
+            return False
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, final)
+        return True
+    except Exception as e:
+        print(f"    ! download failed: {e}")
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        return False
+
+
+def main():
+    ap = argparse.ArgumentParser(description="pkghive upgrade")
+    ap.add_argument("--timeout", type=float, default=pkghive_config.get("sharing", "discovery_timeout"), help="mDNS discovery seconds")
+    ap.add_argument("--dry-run", action="store_true", help="report only, download nothing")
+    args = ap.parse_args()
+
+    print("Asking dnf for available upgrades...")
+    upgrades = list_upgrades()
+    if not upgrades:
+        print("✓ Nothing to upgrade.")
+        return
+
+    checksums = {}
+    for repoid in {u[5] for u in upgrades}:
+        checksums.update(load_checksums(repoid))
+
+    print(f"Searching for PkgHive nodes ({args.timeout:.0f}s)...")
+    nodes = discover(timeout=args.timeout) if pkghive_config.get("sharing", "use_peers") else []
+    print(f"Found {len(nodes)} node(s).\n")
+
+    local = pkghive_cache.build_index()
+    from_peers = already = fallback = 0
+    for name, epoch, ver, rel, arch, repoid in upgrades:
+        label = f"{name}-{ver}-{rel}.{arch}"
+        # dnf may print epoch as "" or "0" for none
+        entry = checksums.get((name, epoch or "0", ver, rel, arch))
+        if not entry:
+            print(f"  ? {label}: no checksum in repo metadata -> dnf will fetch")
+            fallback += 1
+            continue
+        sha, filename, dest_dir = entry
+        if sha in local:
+            print(f"  = {label}: already cached")
+            already += 1
+            continue
+        url = find_donor(sha, nodes)
+        if not url:
+            print(f"  - {label}: no donor -> dnf will fetch from mirror")
+            fallback += 1
+        elif args.dry_run:
+            print(f"  + {label}: available from {url}")
+            from_peers += 1
+        else:
+            print(f"  + {label}: downloading from {url}")
+            if download_verified(url, sha, dest_dir, filename):
+                from_peers += 1
+            else:
+                fallback += 1
+
+    print(f"\n{from_peers} from peers, {already} already cached, {fallback} left for dnf.")
+    if not args.dry_run:
+        print("Now run: sudo dnf upgrade   (cached, verified packages will be reused)")
+
+
+if __name__ == "__main__":
+    main()
