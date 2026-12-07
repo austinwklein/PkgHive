@@ -11,6 +11,9 @@ defmodule PkgHiveDashboard.MixProject do
       aliases: aliases(),
       deps: deps(),
       compilers: [:phoenix_live_view] ++ Mix.compilers(),
+      releases: [
+        pkghive_dashboard: [include_erts: false, include_executables_for: [:unix]]
+      ],
       listeners: [Phoenix.CodeReloader]
     ]
   end

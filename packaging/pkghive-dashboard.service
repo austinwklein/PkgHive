@@ -13,7 +13,7 @@ Environment=RELEASE_DISTRIBUTION=none
 Environment=RELEASE_TMP=/run/pkghive-dashboard
 Environment=HOME=/run/pkghive-dashboard
 RuntimeDirectory=pkghive-dashboard
-ExecStart=@LIBDIR@/pkghive-dashboard/bin/pkghive_dashboard start
+ExecStart=/usr/lib/pkghive-dashboard/bin/pkghive_dashboard start
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=yes

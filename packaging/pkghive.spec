@@ -10,12 +10,9 @@
 # packages. Build without the dashboard:  rpmbuild --without dashboard ...
 %bcond_without dashboard
 
-# The dashboard is an Elixir release that bundles the Erlang runtime. Do not strip or
-# re-scan the bundled files, and do not advertise the bundled libraries as system Provides.
+# The dashboard is an Elixir release without a bundled Erlang: it uses the system one
+# (Requires: erlang), so everything here is architecture independent.
 %global debug_package %{nil}
-%global __os_install_post %{nil}
-%global __provides_exclude_from ^%{_libdir}/pkghive-dashboard/.*$
-%global __requires_exclude_from ^%{_libdir}/pkghive-dashboard/.*$
 
 Name:           pkghive
 Version:        0.1.0
@@ -23,6 +20,7 @@ Release:        0.1%{?snap:.%{snap}}%{?dist}
 Summary:        Share cached RPM packages between Fedora machines on a LAN
 License:        Apache-2.0
 URL:            https://github.com/austinwklein/PkgHive
+BuildArch:      noarch
 Source0:        %{name}-%{version}.tar.gz
 
 BuildRequires:  systemd-rpm-macros
@@ -70,6 +68,7 @@ architecture and repository. Meant for an always-on server. Enable it in
 %package -n pkghive-plugin-dashboard
 Summary:        PkgHive dashboard: web UI for the hive
 Requires:       pkghive-core = %{version}-%{release}
+Requires:       erlang
 Requires(post): openssl
 %{?systemd_requires}
 
@@ -139,10 +138,9 @@ install -d %{buildroot}%{_sharedstatedir}/pkghive
 install -d %{buildroot}%{_docdir}/pkghive-server
 
 %if %{with dashboard}
-install -d %{buildroot}%{_libdir}
-cp -a %{_builddir}/dashboard-release %{buildroot}%{_libdir}/pkghive-dashboard
+install -d %{buildroot}%{_prefix}/lib
+cp -a %{_builddir}/dashboard-release %{buildroot}%{_prefix}/lib/pkghive-dashboard
 install -D -m 0644 packaging/pkghive-dashboard.service %{buildroot}%{_unitdir}/pkghive-dashboard.service
-sed -i 's|@LIBDIR@|%{_libdir}|g' %{buildroot}%{_unitdir}/pkghive-dashboard.service
 install -D -m 0640 packaging/dashboard.env %{buildroot}%{_sysconfdir}/pkghive/dashboard.env
 install -d %{buildroot}%{_docdir}/pkghive-dashboard %{buildroot}%{_docdir}/pkghive-full
 %endif
@@ -207,7 +205,7 @@ fi
 
 %if %{with dashboard}
 %files -n pkghive-plugin-dashboard
-%{_libdir}/pkghive-dashboard
+%{_prefix}/lib/pkghive-dashboard
 %{_unitdir}/pkghive-dashboard.service
 %config(noreplace) %attr(0640,root,root) %{_sysconfdir}/pkghive/dashboard.env
 

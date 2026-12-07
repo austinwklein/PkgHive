@@ -6,7 +6,7 @@ Packages (one spec, `packaging/pkghive.spec`):
 | --- | --- |
 | `pkghive-core` | the node and the `pkghive` command |
 | `pkghive-plugin-vault` | Vault archive (needs core) |
-| `pkghive-plugin-dashboard` | web UI, an Elixir release (needs core) |
+| `pkghive-plugin-dashboard` | web UI, an Elixir release using the system Erlang (needs core) |
 | `pkghive-server` | core + vault, vault switched on |
 | `pkghive-dashboard` | core + dashboard |
 | `pkghive-full` | everything |
