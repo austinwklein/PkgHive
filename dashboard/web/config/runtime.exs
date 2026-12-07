@@ -98,3 +98,12 @@ if config_env() == :prod do
   #
   # Check `Plug.SSL` for all available options in `force_ssl`.
 end
+
+# Where the dashboard reads the hive from. Without PKGHIVE_CORE_URL it shows demo data.
+# Point it at any core node, e.g. http://pkghive-node1:5000
+if config_env() != :test do
+  config :pkghive_dashboard, :hive,
+    core_url: System.get_env("PKGHIVE_CORE_URL"),
+    name: System.get_env("PKGHIVE_HIVE_NAME", "Your hive"),
+    poll_ms: String.to_integer(System.get_env("PKGHIVE_POLL_MS", "5000"))
+end

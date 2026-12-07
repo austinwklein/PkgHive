@@ -1,6 +1,6 @@
 defmodule PkgHiveDashboardWeb.SettingsLive do
   use PkgHiveDashboardWeb, :live_view
-  alias PkgHiveDashboard.Mock
+  alias PkgHiveDashboard.Hive.View
   alias PkgHiveDashboardWeb.Toast
 
   # key => {min, max, step}
@@ -13,7 +13,8 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
   @preset_labels [{"0 * * * *", "Hourly"}, {"0 3 * * *", "Nightly 03:00"}, {"0 3 * * 0", "Weekly Sun"}]
 
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, page_title: "Settings", s: Mock.default_settings(), saved: Mock.default_settings())}
+    s = View.settings(socket.assigns.snap)
+    {:ok, assign(socket, page_title: "Settings", s: s, saved: s, toml: nil)}
   end
 
   def handle_event("set", %{"key" => key, "v" => v}, socket) do
@@ -23,15 +24,15 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
     {:noreply, update(socket, :s, &Map.put(&1, k, val))}
   end
 
-  def handle_event("toggle", %{"k" => k}, socket) when k in ~w(fill_peers mirror_sync use_peers serve subnet_only warm),
+  def handle_event("toggle", %{"k" => k}, socket) when k in ~w(fill_peers mirror_sync use_peers serve warm),
     do: {:noreply, update(socket, :s, &Map.update!(&1, String.to_existing_atom(k), fn v -> !v end))}
 
   # Plugins: core + dashboard are always on; the vault can be added or removed.
   def handle_event("vault", %{"on" => "1"}, socket),
-    do: {:noreply, socket |> update(:s, &%{&1 | vault: true}) |> Toast.push("Vault plugin added (mock) · would run: dnf install pkghive-vault")}
+    do: {:noreply, socket |> update(:s, &%{&1 | vault: true}) |> Toast.push("Vault plugin added () · would run: dnf install pkghive-vault")}
 
   def handle_event("vault", _, socket),
-    do: {:noreply, socket |> update(:s, &%{&1 | vault: false}) |> Toast.push("Vault plugin removed (mock) · stored packages are kept on disk")}
+    do: {:noreply, socket |> update(:s, &%{&1 | vault: false}) |> Toast.push("Vault plugin removed () · stored packages are kept on disk")}
 
   def handle_event("evict", %{"e" => e, "scope" => scope}, socket) when e in ~w(oldest largest lru) and scope in ~w(cache vault) do
     key = if scope == "vault", do: :vault_eviction, else: :eviction
@@ -77,11 +78,22 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
   def handle_event("scope", %{"v" => v}, socket) when v in ~w(inventory installed),
     do: {:noreply, update(socket, :s, &%{&1 | warm_scope: String.to_existing_atom(v)})}
 
-  def handle_event("save", _, socket),
-    do: {:noreply, socket |> assign(:saved, socket.assigns.s) |> Toast.push("Saved to /etc/pkghive/config.toml (mock — nothing written)")}
+  # The dashboard cannot write the node's config: that needs an authenticated channel to the node.
+  # Until then, Save produces the exact config.toml text to put on the node.
+  def handle_event("save", _, socket) do
+    me = View.self_node(socket.assigns.snap)
+    path = get_in(socket.assigns.snap, [:config, "path"]) || "/etc/pkghive/config.toml"
 
-  def handle_event("reset", _, socket),
-    do: {:noreply, socket |> assign(:s, Mock.default_settings()) |> Toast.push("Defaults loaded · press Save to keep them")}
+    {:noreply,
+     socket
+     |> assign(saved: socket.assigns.s, toml: View.to_toml(socket.assigns.s))
+     |> Toast.push("Config generated for #{View.short_name(me.name)} · copy it to #{path}")}
+  end
+
+  def handle_event("reset", _, socket) do
+    s = View.settings(socket.assigns.snap)
+    {:noreply, socket |> assign(s: s, toml: nil) |> Toast.push("Reloaded from the node · press Save to generate a config")}
+  end
 
   def handle_event(_, _, socket), do: {:noreply, socket}
 
@@ -134,9 +146,9 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
   defp next_run(_), do: "per schedule"
 
   def render(assigns) do
-    assigns = assign(assigns, pv: Mock.preview(assigns.s), all_releases: @all_releases, preset_labels: @preset_labels, dirty: assigns.s != assigns.saved)
+    assigns = assign(assigns, pv: View.preview(assigns.snap, assigns.s), all_releases: @all_releases, preset_labels: @preset_labels, dirty: assigns.s != assigns.saved)
     ~H"""
-    <Layouts.shell active={:settings} title="Settings" sub="Same options as the terminal UI · syncs to /etc/pkghive/config.toml" toast={@toast}>
+    <Layouts.shell active={:settings} title="Settings" sub="Read from the node · Save generates its config.toml" snap={@snap} toast={@toast}>
       <div class="grid cols-set" style="align-items:start">
         <div class="grid">
           <div class="card"><h3>Appearance <small>saved in this browser</small></h3><div id="appearance" phx-update="ignore"></div></div>
@@ -153,15 +165,14 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
           <div class="card" :if={@s.vault}><h3>Vault retention <small>archive · always-on server</small></h3><div class="list">
             <.slider k={:vault_versions} label="Versions kept per package" help="The vault keeps this many versions back, not just the latest." value={@s.vault_versions} shown={"#{@s.vault_versions}"} />
             <.slider k={:vault_gb} label="Storage allotted" help="Oldest versions roll off first once this is full." value={@s.vault_gb} shown={gb_label(@s.vault_gb)} />
-            <.evict scope="vault" value={@s.vault_eviction} />
             <div class="it" style="display:block"><div class="t">What to keep <small class="s">release × arch · any tag works</small></div>
               <div class="s" style="margin:4px 0 8px">Each file is tagged release · arch · repo. Only checked combinations are stored.</div>
               <div style="margin-bottom:6px"><button :for={r <- @all_releases} class={["chip range-chip", r in @s.releases && "a"]} style="margin-right:6px" phx-click="release" phx-value-r={r}>{r}</button></div>
               <div><button :for={a <- @s.known_arches} class={["chip range-chip", a in @s.arches && "a"]} style="margin-right:6px" phx-click="arch" phx-value-a={a}>{a}</button>
                 <form phx-submit="add_arch" id="f-add-arch" style="display:inline-flex;gap:6px"><input class="pill ghost" style="width:120px" name="tag" placeholder="+ tag (riscv64)" autocomplete="off" /></form></div></div>
             <.tog k={:fill_peers} on={@s.fill_peers} label="Fill from peers" help="Copy verified packages other nodes download." />
-            <.tog k={:mirror_sync} on={@s.mirror_sync} label="Scheduled mirror sync" help="Run dnf reposync nightly for tracked releases." /></div></div>
-          <div class="card"><h3>Cache warming <small>pre-caching · runs on this node</small></h3><div class="list">
+            <.tog k={:mirror_sync} on={@s.mirror_sync} label="Scheduled mirror sync" help="Planned: run dnf reposync nightly for tracked releases. Not saved yet." /></div></div>
+          <div class="card"><h3>Cache warming <small>pre-caching · planned, not saved yet</small></h3><div class="list">
             <.tog k={:warm} on={@s.warm} label="Fetch new versions ahead of time" help="On a schedule, download updates for packages the hive already holds, so nodes find them on the LAN." />
             <div :if={@s.warm}>
               <div class="it"><div><div class="t">Schedule</div><div class="s">Cron syntax: minute hour day month weekday.</div></div><div class="r"><div class="seg"><button :for={{c, l} <- @preset_labels} class={@s.warm_cron == c && "on"} phx-click="preset" phx-value-cron={c}>{l}</button></div></div></div>
@@ -170,8 +181,10 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
           <div class="card"><h3>Sharing &amp; discovery</h3><div class="list">
             <.tog k={:use_peers} on={@s.use_peers} label="Fetch from LAN peers" help="Off means dnf always uses the mirror." />
             <.tog k={:serve} on={@s.serve} label="Serve my cache to peers" help="Let other nodes download from this machine." />
-            <.tog k={:subnet_only} on={@s.subnet_only} label="Only share on this subnet" help="Ignore nodes outside 192.168.1.0/24." />
             <div class="it"><div><div class="t">Node server port</div><div class="s">Next free port is used if busy.</div></div><div class="r"><form phx-change="set" id="f-port"><input type="hidden" name="key" value="port" /><input class="pill ghost" style="width:96px;text-align:center" type="number" name="v" min="1024" max="65535" value={@s.port} phx-debounce="400" /></form></div></div></div></div>
+          <div class="card" :if={@toml}><h3>Config to apply <small>copy to the node</small></h3>
+            <div class="s" style="margin-bottom:10px">The dashboard only reads from nodes, so it cannot change their files. Put this in <span class="mono">/etc/pkghive/config.toml</span> on the node (or run <span class="mono">pkghive settings</span> there), then restart <b>pkghive serve</b>. Extra tables like <span class="mono">[tags]</span> and <span class="mono">[peers]</span> stay as they are if you merge by hand.</div>
+            <pre class="mono" style="white-space:pre-wrap;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:12.5px;overflow-x:auto;margin:0">{@toml}</pre></div>
         </div>
         <div class="card" style="position:sticky;top:24px"><h3>Preview <small>{if @dirty, do: "unsaved changes", else: "if saved now"}</small></h3>
           <div style="text-align:center;padding:10px 0 20px"><svg class="ring" viewBox="0 0 120 120" width="150"><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--track)" stroke-width="14"/><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--accent)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset={314 - 314 * @pv.pct / 100} transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-weight="800" font-size="24">{@pv.pct}%</text></svg><div style="font-weight:800;font-size:20px">{@pv.used} / {@s.cache_gb} GB</div></div>

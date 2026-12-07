@@ -13,7 +13,7 @@ defmodule PkgHiveDashboardWeb.Router do
   scope "/", PkgHiveDashboardWeb do
     pipe_through :browser
 
-    live_session :default, on_mount: [{PkgHiveDashboardWeb.Toast, :default}] do
+    live_session :default, on_mount: [{PkgHiveDashboardWeb.Toast, :default}, {PkgHiveDashboardWeb.HiveSync, :default}] do
       live "/", OverviewLive
       live "/network", NetworkLive
       live "/packages", PackagesLive

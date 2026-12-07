@@ -11,6 +11,7 @@ defmodule PkgHiveDashboard.Application do
       PkgHiveDashboardWeb.Telemetry,
       {DNSCluster, query: Application.get_env(:pkghive_dashboard, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: PkgHiveDashboard.PubSub},
+      {PkgHiveDashboard.Hive, []},
       # Start a worker by calling: PkgHiveDashboard.Worker.start_link(arg)
       # {PkgHiveDashboard.Worker, arg},
       # Start to serve requests, typically the last entry
