@@ -1,0 +1,8 @@
+[Unit]
+Description=Build the PkgHive RPM builder image
+
+[Build]
+ImageTag=localhost/pkghive-rpmbuild:dev
+# Same checkout the test nodes use (kept current by quadrunner's "Pull and update")
+SetWorkingDirectory=/home/quadrunner/opt/pkghive
+File=packaging/builder/Containerfile

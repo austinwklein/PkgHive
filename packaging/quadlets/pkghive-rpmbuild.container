@@ -3,7 +3,7 @@ Description=Build PkgHive RPMs from git, sign them and publish to the repository
 After=network-online.target
 
 [Container]
-Image=registry.quadrunner-dev.ajklein/pkghive-rpmbuild:dev
+Image=pkghive-rpmbuild.build
 ContainerName=pkghive-rpmbuild
 Volume=pkghive-repo:/repo
 Volume=pkghive-gpg:/gpg
