@@ -1,0 +1,15 @@
+[Unit]
+Description=Fedora client for testing installs from the private PkgHive repo
+
+[Container]
+Image=pkghive-client.build
+ContainerName=pkghive-client
+HostName=client1
+Network=hive.network
+PublishPort=4001:4000
+# Keeps the node id and counters across restarts. Installed packages still reset with the container:
+# run `dnf install pkghive-full` again after a restart (that is the thing under test).
+Volume=pkghive-client-state:/var/lib/pkghive
+
+[Service]
+Restart=always

@@ -1,0 +1,6 @@
+# Throw-away Fedora client for testing installs from the private PkgHive repo.
+# The repo file is baked in, so it survives container restarts.
+FROM registry.fedoraproject.org/fedora:45
+COPY packaging/client/pkghive.repo /etc/yum.repos.d/pkghive.repo
+RUN dnf install -y procps-ng iproute iputils && dnf clean all
+CMD ["sleep", "infinity"]
