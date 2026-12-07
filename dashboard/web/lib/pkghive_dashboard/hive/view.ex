@@ -360,6 +360,7 @@ defmodule PkgHiveDashboard.Hive.View do
     st = s["storage"] || %{}
     sh = s["sharing"] || %{}
     v = s["vault"] || %{}
+    wm = s["warming"] || %{}
     keep = cfg["vault_keep"] || %{}
     arches = keep["arches"] || []
 
@@ -374,7 +375,9 @@ defmodule PkgHiveDashboard.Hive.View do
       arches: arches,
       known_arches: Enum.uniq(["x86_64", "aarch64"] ++ arches ++ detected),
       fill_peers: v["fill_peers"] != false,
-      warm: false, warm_cron: "0 3 * * *", warm_scope: :inventory,
+      warm: wm["enabled"] == true,
+      warm_cron: wm["schedule"] || "0 3 * * *",
+      warm_mirror: wm["use_mirror"] != false,
       versions: st["max_versions"] || 3,
       cache_gb: round(st["max_cache_gb"] || 20),
       free_gb: round(st["min_free_gb"] || 5),
@@ -401,6 +404,11 @@ defmodule PkgHiveDashboard.Hive.View do
     port = #{s.port}
     serve = #{s.serve}
     use_peers = #{s.use_peers}
+
+    [warming]
+    enabled = #{s.warm}
+    schedule = "#{s.warm_cron}"
+    use_mirror = #{s.warm_mirror}
 
     [vault]
     enabled = #{s.vault}

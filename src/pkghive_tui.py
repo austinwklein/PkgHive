@@ -9,6 +9,7 @@ from textual.widgets import Button, Footer, Header, Input, Label, Select, Static
 
 import pkghive_cache
 import pkghive_config as config
+import pkghive_warm
 
 GB = 1024 ** 3
 
@@ -64,6 +65,8 @@ class SettingsApp(App):
             field = Switch(value=val, id=_wid(s))
         elif s["kind"] == "choice":
             field = Select(s["choices"], value=val, allow_blank=False, id=_wid(s))
+        elif s["kind"] == "text":
+            field = Input(value=str(val), id=_wid(s))
         else:
             field = Input(value=str(val), id=_wid(s), type="integer" if s["kind"] == "int" else "number")
         field.add_class("field")
@@ -97,6 +100,13 @@ class SettingsApp(App):
                 val = w.value
             elif s["kind"] == "choice":
                 val = w.value
+            elif s["kind"] == "text":
+                val = w.value.strip()
+                if s["key"] == "schedule":
+                    try:
+                        pkghive_warm.parse(val)
+                    except ValueError as e:
+                        return None, f"{s['label']}: {e}"
             else:
                 try:
                     val = int(w.value) if s["kind"] == "int" else float(w.value)

@@ -14,7 +14,7 @@ import tomllib
 
 CONFIG_PATH = os.environ.get("PKGHIVE_CONFIG", "/etc/pkghive/config.toml")
 
-# kind: int | float | bool | choice
+# kind: int | float | bool | choice | text
 SETTINGS = [
     {"section": "storage", "key": "max_versions", "kind": "int", "default": 3, "min": 1,
      "label": "Versions to keep per package",
@@ -42,6 +42,15 @@ SETTINGS = [
     {"section": "sharing", "key": "discovery_timeout", "kind": "float", "default": 3.0,
      "min": 0.5, "label": "Discovery time (seconds)",
      "help": "How long to listen for nodes over mDNS."},
+    {"section": "warming", "key": "enabled", "kind": "bool", "default": False,
+     "label": "Warm the cache on a schedule",
+     "help": "Pre-download pending upgrades so `dnf upgrade` finds them locally."},
+    {"section": "warming", "key": "schedule", "kind": "text", "default": "0 3 * * *",
+     "label": "Schedule (cron)",
+     "help": "Five fields: minute hour day-of-month month weekday. Default: 03:00 daily."},
+    {"section": "warming", "key": "use_mirror", "kind": "bool", "default": True,
+     "label": "Download the rest from the mirror",
+     "help": "Peers are asked first. Off = only copy what peers already hold."},
     {"section": "vault", "key": "enabled", "kind": "bool", "default": False,
      "label": "Run the Vault plugin",
      "help": "Keep older package versions for the whole hive. Use on an always-on server."},
@@ -64,6 +73,7 @@ SETTINGS = [
 ]
 
 SECTION_TITLES = {"storage": "Storage", "sharing": "Sharing & Discovery",
+                  "warming": "Cache warming",
                   "vault": "Vault (archive plugin)"}
 
 
@@ -90,6 +100,8 @@ def load(path=None):
         elif s["kind"] in ("int", "float") and isinstance(val, (int, float)) \
                 and not isinstance(val, bool):
             cfg[s["section"]][s["key"]] = int(val) if s["kind"] == "int" else float(val)
+        elif s["kind"] == "text" and isinstance(val, str) and val.strip():
+            cfg[s["section"]][s["key"]] = val.strip()
         elif s["kind"] == "choice" and val in [c[1] for c in s["choices"]]:
             cfg[s["section"]][s["key"]] = val
     return cfg
@@ -103,7 +115,7 @@ def _fmt(v):
     if isinstance(v, bool):
         return "true" if v else "false"
     if isinstance(v, str):
-        return '"%s"' % v
+        return json.dumps(v)  # JSON string escapes are valid TOML
     return repr(v)
 
 

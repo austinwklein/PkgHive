@@ -24,7 +24,7 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
     {:noreply, update(socket, :s, &Map.put(&1, k, val))}
   end
 
-  def handle_event("toggle", %{"k" => k}, socket) when k in ~w(fill_peers mirror_sync use_peers serve warm),
+  def handle_event("toggle", %{"k" => k}, socket) when k in ~w(fill_peers mirror_sync use_peers serve warm warm_mirror),
     do: {:noreply, update(socket, :s, &Map.update!(&1, String.to_existing_atom(k), fn v -> !v end))}
 
   # Plugins: core + dashboard are always on; the vault can be added or removed.
@@ -74,9 +74,6 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
 
   def handle_event("cron", %{"cron" => cron}, socket),
     do: {:noreply, update(socket, :s, &%{&1 | warm_cron: String.trim(cron)})}
-
-  def handle_event("scope", %{"v" => v}, socket) when v in ~w(inventory installed),
-    do: {:noreply, update(socket, :s, &%{&1 | warm_scope: String.to_existing_atom(v)})}
 
   # The dashboard cannot write the node's config: that needs an authenticated channel to the node.
   # Until then, Save produces the exact config.toml text to put on the node.
@@ -172,12 +169,12 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
                 <form phx-submit="add_arch" id="f-add-arch" style="display:inline-flex;gap:6px"><input class="pill ghost" style="width:120px" name="tag" placeholder="+ tag (riscv64)" autocomplete="off" /></form></div></div>
             <.tog k={:fill_peers} on={@s.fill_peers} label="Fill from peers" help="Copy verified packages other nodes download." />
             <.tog k={:mirror_sync} on={@s.mirror_sync} label="Scheduled mirror sync" help="Planned: run dnf reposync nightly for tracked releases. Not saved yet." /></div></div>
-          <div class="card"><h3>Cache warming <small>pre-caching · planned, not saved yet</small></h3><div class="list">
-            <.tog k={:warm} on={@s.warm} label="Fetch new versions ahead of time" help="On a schedule, download updates for packages the hive already holds, so nodes find them on the LAN." />
+          <div class="card"><h3>Cache warming <small>pre-caching</small></h3><div class="list">
+            <.tog k={:warm} on={@s.warm} label="Fetch pending upgrades ahead of time" help="On a schedule, download pending updates so nodes find them locally; peers are asked first." />
             <div :if={@s.warm}>
               <div class="it"><div><div class="t">Schedule</div><div class="s">Cron syntax: minute hour day month weekday.</div></div><div class="r"><div class="seg"><button :for={{c, l} <- @preset_labels} class={@s.warm_cron == c && "on"} phx-click="preset" phx-value-cron={c}>{l}</button></div></div></div>
               <div class="it"><div><div class="t">Custom</div><div class="s" :if={cron_ok?(@s.warm_cron)}>Next run: {next_run(@s.warm_cron)}</div><div class="s" :if={!cron_ok?(@s.warm_cron)} style="color:var(--bad-fg)">Needs five fields, e.g. 30 2 * * 1-5</div></div><div class="r"><form phx-change="cron" id="f-cron"><input class="pill ghost mono" style="width:150px;text-align:center" name="cron" value={@s.warm_cron} phx-debounce="400" autocomplete="off" /></form></div></div>
-              <div class="it"><div><div class="t">What to warm</div><div class="s">Packages seen in hive inventories, or only what is installed here.</div></div><div class="r"><div class="seg"><button :for={{k, l} <- [inventory: "Hive inventory", installed: "Installed here"]} class={@s.warm_scope == k && "on"} phx-click="scope" phx-value-v={k}>{l}</button></div></div></div></div></div></div>
+              <.tog k={:warm_mirror} on={@s.warm_mirror} label="Download the rest from the mirror" help="Off = only copy what peers already hold." /></div></div></div>
           <div class="card"><h3>Sharing &amp; discovery</h3><div class="list">
             <.tog k={:use_peers} on={@s.use_peers} label="Fetch from LAN peers" help="Off means dnf always uses the mirror." />
             <.tog k={:serve} on={@s.serve} label="Serve my cache to peers" help="Let other nodes download from this machine." />

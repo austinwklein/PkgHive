@@ -216,6 +216,7 @@ def plan(nodes, local=None):
         if entry:
             sha = entry[0]
             row["sha256"] = sha
+            row["_file"], row["_dir"] = entry[1], entry[2]  # internal; stripped before serving
             if sha in local:
                 row["state"] = "cached"
             else:

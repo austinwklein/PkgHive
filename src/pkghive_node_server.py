@@ -23,6 +23,7 @@ import pkghive_config
 import pkghive_node_info as info_mod
 import pkghive_plugins
 import pkghive_stats
+import pkghive_warm
 from pkghive_node_search import NodeListener
 
 SERVICE_TYPE = "_pkghive._tcp.local."
@@ -112,6 +113,8 @@ def build_status():
                   "disk_free_bytes": disk_free()},
         "sharing": {"use_peers": cfg["sharing"]["use_peers"], "serve": cfg["sharing"]["serve"]},
         "stats": pkghive_stats.summary(),
+        "warming": {"enabled": cfg["warming"]["enabled"], "schedule": cfg["warming"]["schedule"],
+                    **pkghive_warm.status()},
     }
 
 
@@ -138,6 +141,7 @@ def refresh_upgrades():
         if pkghive_config.get("sharing", "use_peers"):
             nodes = [{"addresses": p["addresses"], "port": p["port"]} for p in build_peers()]
         items = pkghive_upgrade.plan(nodes)
+        items = [{k: v for k, v in i.items() if not k.startswith("_")} for i in items]
         UPGRADES.update(state="ready", at=int(time.time()), items=items, error=None,
                         warnings=sorted(set(pkghive_upgrade.WARNINGS)))
     except (Exception, SystemExit) as e:  # dnf missing, offline, ...
@@ -320,6 +324,7 @@ def main():
     # Keep a live list of the other nodes for /peers
     NODE["listener"] = NodeListener()
     threading.Thread(target=upgrades_loop, daemon=True, name="upgrades").start()
+    pkghive_warm.start(lambda: [{"addresses": p["addresses"], "port": p["port"]} for p in build_peers()])
     ServiceBrowser(zeroconf, SERVICE_TYPE, NODE["listener"])
 
     ctx = {"id": NODE["id"], "name": node_name, "tags": NODE["tags"], "peers": build_peers}
