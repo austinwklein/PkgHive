@@ -144,7 +144,7 @@ defmodule PkgHiveDashboardWeb.LiveTest do
     test "vault page reads the vault node", %{conn: conn} do
       go_live()
       {:ok, _lv, html} = live(conn, "/vault")
-      assert html =~ "vault-01-bbbbbb" and html =~ "Contributing"
+      assert html =~ "vault-01 · archive node" and html =~ "Contributing"
       assert html =~ "F45" and html =~ "F44"
       assert html =~ "3 RPMs"
       assert html =~ "every arch" or html =~ "x86_64"
