@@ -27,12 +27,12 @@ class SettingsApp(App):
     CSS = """
     Screen { background: $surface; }
     #body { padding: 1 2; }
-    .card { border: round $primary; padding: 1 2; margin-bottom: 1; background: $panel; }
+    .card { height: auto; border: round $primary; padding: 1 2; margin-bottom: 1; background: $panel; }
     .card-title { text-style: bold; color: $accent; margin-bottom: 1; }
     .row { height: auto; margin-bottom: 1; }
-    .label { width: 34; padding-top: 1; }
+    .label { width: 32; padding-top: 1; }
     .field { width: 30; }
-    .help { color: $text-muted; padding: 1 0 0 2; }
+    .help { width: 1fr; color: $text-muted; padding: 1 0 0 2; }
     #usage { text-style: bold; }
     #buttons { height: auto; align-horizontal: right; }
     #buttons Button { margin-left: 2; }
