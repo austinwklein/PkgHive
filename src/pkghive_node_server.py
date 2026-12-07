@@ -22,6 +22,7 @@ import pkghive_cache
 import pkghive_config
 import pkghive_node_info as info_mod
 import pkghive_plugins
+import pkghive_stats
 from pkghive_node_search import NodeListener
 
 SERVICE_TYPE = "_pkghive._tcp.local."
@@ -30,6 +31,7 @@ DEFAULT_PORT = 5000
 
 # Filled in by main(); read by the request handler.
 PLUGINS = []
+UPGRADES = {"state": "pending", "at": None, "items": [], "error": None}
 NODE = {"id": "", "name": "", "host": "", "ip": "", "port": 0, "tags": {},
         "plugins": ["core"], "started": time.time(), "listener": None}
 
@@ -80,6 +82,15 @@ def load_manifests():
 
 # ------------------- Status / peers -------------------
 
+def disk_free():
+    for d in pkghive_cache.cache_dirs() + ["/var/cache", "/"]:
+        try:
+            return shutil.disk_usage(d).free
+        except OSError:
+            continue
+    return 0
+
+
 def build_status():
     index = pkghive_cache.build_index()
     sizes = []
@@ -88,15 +99,55 @@ def build_status():
             sizes.append(os.path.getsize(path))
         except OSError:
             pass
+    cfg = pkghive_config.load()
     return {
         "id": NODE["id"], "name": NODE["name"], "host": NODE["host"],
         "version": info_mod.VERSION, "ip": NODE["ip"], "port": NODE["port"],
         "tags": NODE["tags"], "plugins": NODE["plugins"],
         "plugin_status": {p.name: p.status() for p in PLUGINS},
         "uptime_s": int(time.time() - NODE["started"]),
-        "cache": {"packages": len(sizes), "bytes": sum(sizes)},
-        "sharing": {"use_peers": pkghive_config.get("sharing", "use_peers")},
+        "cache": {"packages": len(sizes), "bytes": sum(sizes),
+                  "limit_bytes": int(cfg["storage"]["max_cache_gb"] * 1024 ** 3),
+                  "versions": cfg["storage"]["max_versions"],
+                  "disk_free_bytes": disk_free()},
+        "sharing": {"use_peers": cfg["sharing"]["use_peers"], "serve": cfg["sharing"]["serve"]},
+        "stats": pkghive_stats.summary(),
     }
+
+
+def build_config():
+    """Effective configuration (read only). Changing it still means editing the
+    config file or running `pkghive settings` on the node."""
+    keep = info_mod._config_table("vault_keep")
+    keep = keep if isinstance(keep, dict) else {}
+    return {"path": pkghive_config.CONFIG_PATH, "settings": pkghive_config.load(),
+            "tags": NODE["tags"],
+            "vault_keep": {"releases": [str(x) for x in keep.get("releases", [])],
+                           "arches": [str(x) for x in keep.get("arches", [])]},
+            "static_peers": [f"{n['addresses'][0]}:{n['port']}" for n in info_mod.static_peers()]}
+
+
+UPGRADE_REFRESH_S = 1800
+
+
+def refresh_upgrades():
+    """Ask dnf what is pending and where each package could come from (never downloads)."""
+    import pkghive_upgrade  # imported late: it pulls in zeroconf discovery helpers
+    try:
+        nodes = []
+        if pkghive_config.get("sharing", "use_peers"):
+            nodes = [{"addresses": p["addresses"], "port": p["port"]} for p in build_peers()]
+        items = pkghive_upgrade.plan(nodes)
+        UPGRADES.update(state="ready", at=int(time.time()), items=items, error=None)
+    except (Exception, SystemExit) as e:  # dnf missing, offline, ...
+        UPGRADES.update(state="error", at=int(time.time()), error=str(e)[:300])
+
+
+def upgrades_loop():
+    time.sleep(20)  # let mDNS find the other nodes first
+    while True:
+        refresh_upgrades()
+        time.sleep(UPGRADE_REFRESH_S)
 
 
 def build_peers():
@@ -124,7 +175,8 @@ def build_peers():
 class ManifestHandler(BaseHTTPRequestHandler):
     def _blob(self, send_body):
         """HEAD/GET /blob/<sha256>: serve an RPM from the dnf cache by hash."""
-        path = pkghive_cache.lookup(self.path[len("/blob/"):])
+        sha = self.path.split("?", 1)[0][len("/blob/"):]
+        path = pkghive_cache.lookup(sha) if pkghive_config.get("sharing", "serve") else None
         if not path:
             self.send_response(404)
             self.end_headers()
@@ -143,6 +195,7 @@ class ManifestHandler(BaseHTTPRequestHandler):
         if f:
             with f:
                 shutil.copyfileobj(f, self.wfile, 1024 * 1024)
+            pkghive_stats.record("served", size=size, sha=sha)
 
     def _json(self, obj):
         body = info_mod.to_json(obj)
@@ -168,9 +221,15 @@ class ManifestHandler(BaseHTTPRequestHandler):
         elif path == "/peers":
             self._json({"peers": build_peers()})
         elif path == "/inventory":
-            items = info_mod.inventory(pkghive_cache.build_index())
+            # serve=false: still answer, but advertise nothing to download
+            items = info_mod.inventory(pkghive_cache.build_index()) \
+                if pkghive_config.get("sharing", "serve") else []
             self._json({"node": NODE["id"], "count": len(items),
                         "bytes": sum(i["size"] for i in items), "items": items})
+        elif path == "/config":
+            self._json(build_config())
+        elif path == "/upgrades":
+            self._json(UPGRADES)
         elif path.startswith("/vault/") and any(
                 (obj := p.handle_get(path)) is not None for p in PLUGINS):
             self._json(obj)
@@ -259,6 +318,7 @@ def main():
 
     # Keep a live list of the other nodes for /peers
     NODE["listener"] = NodeListener()
+    threading.Thread(target=upgrades_loop, daemon=True, name="upgrades").start()
     ServiceBrowser(zeroconf, SERVICE_TYPE, NODE["listener"])
 
     ctx = {"id": NODE["id"], "name": node_name, "tags": NODE["tags"], "peers": build_peers}

@@ -29,6 +29,7 @@ import xml.etree.ElementTree as ET
 import pkghive_cache
 import pkghive_config
 import pkghive_node_info
+import pkghive_stats
 from pkghive_node_search import discover
 
 NS = {"c": "http://linux.duke.edu/metadata/common",
@@ -163,6 +164,7 @@ def find_donor(sha, nodes):
 
 
 def download_verified(url, sha, dest_dir, filename):
+    # returns "ok", "mismatch" (hash did not match) or "failed" (network/disk)
     """Stream to a temp file, verify SHA-256, then atomically move into place."""
     os.makedirs(dest_dir, exist_ok=True)
     final = os.path.join(dest_dir, filename)
@@ -179,15 +181,48 @@ def download_verified(url, sha, dest_dir, filename):
         if h.hexdigest() != sha:
             print(f"    ! hash mismatch from donor, discarding")
             os.unlink(tmp)
-            return False
+            return "mismatch"
         os.chmod(tmp, 0o644)
         os.replace(tmp, final)
-        return True
+        return "ok"
     except Exception as e:
         print(f"    ! download failed: {e}")
         if os.path.exists(tmp):
             os.unlink(tmp)
-        return False
+        return "failed"
+
+
+def plan(nodes, local=None):
+    """Pending upgrades and where each could come from. Downloads nothing.
+
+    state: "cached" (already in the dnf cache), "peer" (a donor holds the hash),
+    "mirror" (no donor, or no checksum known: dnf will fetch it)."""
+    upgrades = list_upgrades()
+    checksums = {}
+    for repoid in {u[5] for u in upgrades}:
+        wanted = {(n, e or "0", v, r, a) for n, e, v, r, a, rid in upgrades if rid == repoid}
+        checksums.update(load_checksums(repoid, wanted))
+    local = pkghive_cache.build_index() if local is None else local
+    rows = []
+    for name, epoch, ver, rel, arch, repoid in upgrades:
+        row = {"name": name, "version": ver, "release": rel, "arch": arch, "repo": repoid,
+               "sha256": None, "state": "mirror", "donor": None}
+        entry = checksums.get((name, epoch or "0", ver, rel, arch))
+        if entry:
+            sha = entry[0]
+            row["sha256"] = sha
+            if sha in local:
+                row["state"] = "cached"
+            else:
+                url = find_donor(sha, nodes)
+                if url:
+                    row["state"], row["donor"] = "peer", url.split("/blob/")[0]
+        rows.append(row)
+    return rows
+
+
+def _donor_label(url):
+    return url.split("//", 1)[-1].split("/", 1)[0]
 
 
 def main():
@@ -204,7 +239,7 @@ def main():
 
     checksums = {}
     for repoid in {u[5] for u in upgrades}:
-        wanted = {u[:5] for u in upgrades if u[5] == repoid}
+        wanted = {(n, e or "0", v, r, a) for n, e, v, r, a, rid in upgrades if rid == repoid}
         checksums.update(load_checksums(repoid, wanted))
 
     print(f"Searching for PkgHive nodes ({args.timeout:.0f}s)...")
@@ -217,11 +252,14 @@ def main():
     from_peers = already = fallback = 0
     for name, epoch, ver, rel, arch, repoid in upgrades:
         label = f"{name}-{ver}-{rel}.{arch}"
+        tag = f"{repoid}"
         # dnf may print epoch as "" or "0" for none
         entry = checksums.get((name, epoch or "0", ver, rel, arch))
         if not entry:
             print(f"  ? {label}: no checksum in repo metadata -> dnf will fetch")
             fallback += 1
+            if not args.dry_run:
+                pkghive_stats.record("fallback", pkg=label, route="mirror", tag=tag)
             continue
         sha, filename, dest_dir = entry
         if sha in local:
@@ -232,15 +270,31 @@ def main():
         if not url:
             print(f"  - {label}: no donor -> dnf will fetch from mirror")
             fallback += 1
+            if not args.dry_run:
+                pkghive_stats.record("fallback", pkg=label, route="mirror", sha=sha, tag=tag)
         elif args.dry_run:
             print(f"  + {label}: available from {url}")
             from_peers += 1
         else:
             print(f"  + {label}: downloading from {url}")
-            if download_verified(url, sha, dest_dir, filename):
+            result = download_verified(url, sha, dest_dir, filename)
+            route = f"{_donor_label(url)} → this node"
+            if result == "ok":
                 from_peers += 1
+                try:
+                    size = os.path.getsize(os.path.join(dest_dir, filename))
+                except OSError:
+                    size = 0
+                pkghive_stats.record("peer", pkg=label, route=route, sha=sha, size=size, tag=tag)
             else:
                 fallback += 1
+                if result == "mismatch":
+                    pkghive_stats.record("rejected", pkg=label,
+                                         route=f"{_donor_label(url)} · hash mismatch, discarded",
+                                         sha=sha, tag=tag)
+                else:
+                    pkghive_stats.record("fallback", pkg=label, route="mirror (donor failed)",
+                                         sha=sha, tag=tag)
 
     print(f"\n{from_peers} from peers, {already} already cached, {fallback} left for dnf.")
     if not args.dry_run:
