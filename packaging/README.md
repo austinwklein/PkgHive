@@ -17,7 +17,7 @@ The private repository is an nginx container plus a one-shot builder, imported i
    folder `packaging/quadlets`, clone also to `/home/quadrunner/opt/pkghive`. Apply. (Needs Podman 5.2 or newer: the
    builder image is built by `pkghive-rpmbuild.build`, no registry or manual image step.)
 2. **Build:** start `pkghive-rpmrepo`, then `pkghive-rpmbuild`. The image is built on the first start; it then clones the
-   branch, builds, signs, publishes and exits. The first run also creates the signing key in the `pkghive-gpg` volume.
+   branch, builds, signs and publishes, then idles so its log stays readable (Restart = build again). The first run also creates the signing key in the `pkghive-gpg` volume.
    After changing `packaging/builder/*`, restart `pkghive-rpmbuild-build.service` to rebuild the image.
 3. **Use it on a Fedora machine:**
    `sudo dnf config-manager addrepo --from-repofile=http://quadrunner-dev.ajklein:8090/pkghive.repo`

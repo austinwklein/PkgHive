@@ -9,9 +9,10 @@ Volume=pkghive-repo:/repo
 Volume=pkghive-gpg:/gpg
 Environment=BRANCH=hive-prototype
 Environment=BASEURL=http://quadrunner-dev.ajklein:8090
+# Build on start, say how it went, then stay up so the log can be read. Restart this unit to build again.
+Entrypoint=/bin/bash
+Exec=-c "/usr/local/bin/build-repo && echo '[build] finished OK' || echo '[build] FAILED, see above'; echo '[build] idle: restart this unit to build again'; exec sleep infinity"
 
 [Service]
-# Run to completion, then stop. Start it again from the GUI for a new build.
-Type=oneshot
-RemainAfterExit=no
-TimeoutStartSec=3600
+Restart=no
+TimeoutStartSec=300
