@@ -18,8 +18,13 @@ def decode_props(props):
         except: key = str(k)
         try: val = v.decode() if isinstance(v, bytes) else v
         except: val = v
-        try: decoded[key] = json.loads(val)
-        except: decoded[key] = val
+        # Only structured values are parsed; ids/versions stay strings
+        # (a hex id of all digits must not turn into an int).
+        if isinstance(val, str) and val[:1] in "{[":
+            try: decoded[key] = json.loads(val)
+            except ValueError: decoded[key] = val
+        else:
+            decoded[key] = val
     return decoded
 
 class NodeListener:
@@ -41,7 +46,7 @@ class NodeListener:
             except: addrs.append(str(a))
         self.services[name] = {
             "service_name": name,
-            "node_name": props.get("node", name),
+            "node_name": props.get("name", props.get("node", name)),
             "addresses": addrs,
             "port": info.port,
             "properties": props,
@@ -49,8 +54,8 @@ class NodeListener:
         }
 
     def update_service(self, zeroconf, type_, name):
-        """Handle updates to existing services (future-proof for Zeroconf)."""
-        pass
+        """Refresh addresses/properties when a node re-announces."""
+        self.add_service(zeroconf, type_, name)
 
 def discover(timeout: float = 5.0):
     zeroconf = Zeroconf()

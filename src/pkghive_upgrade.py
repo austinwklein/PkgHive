@@ -28,6 +28,7 @@ import xml.etree.ElementTree as ET
 
 import pkghive_cache
 import pkghive_config
+import pkghive_node_info
 from pkghive_node_search import discover
 
 NS = {"c": "http://linux.duke.edu/metadata/common",
@@ -207,7 +208,9 @@ def main():
         checksums.update(load_checksums(repoid, wanted))
 
     print(f"Searching for PkgHive nodes ({args.timeout:.0f}s)...")
-    nodes = discover(timeout=args.timeout) if pkghive_config.get("sharing", "use_peers") else []
+    nodes = []
+    if pkghive_config.get("sharing", "use_peers"):
+        nodes = discover(timeout=args.timeout) + pkghive_node_info.static_peers()
     print(f"Found {len(nodes)} node(s).\n")
 
     local = pkghive_cache.build_index()
