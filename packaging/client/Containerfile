@@ -1,6 +1,9 @@
 # Throw-away Fedora client for testing installs from the private PkgHive repo.
-# The repo file is baked in, so it survives container restarts.
+# pkghive-full is installed at build time (needs the repo reachable then), and the start script
+# upgrades it to the newest build every time the container starts.
 FROM registry.fedoraproject.org/fedora:45
 COPY packaging/client/pkghive.repo /etc/yum.repos.d/pkghive.repo
-RUN dnf install -y procps-ng iproute iputils && dnf clean all
-CMD ["sleep", "infinity"]
+RUN dnf install -y procps-ng iproute iputils pkghive-full && dnf clean all
+COPY packaging/client/start.sh /usr/local/bin/pkghive-client-start
+RUN chmod 0755 /usr/local/bin/pkghive-client-start
+CMD ["/usr/local/bin/pkghive-client-start"]
