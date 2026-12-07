@@ -10,6 +10,8 @@ HostName=vault-01
 Network=hive.network
 Volume=/home/quadrunner/opt/pkghive:/opt/pkghive:ro,z
 Volume=pkghive-vault-cache:/var/cache/libdnf5
+Volume=pkghive-vault-store:/var/lib/pkghive
+Environment=ROLE=vault
 Environment=WARM=1
 Environment=MAX_VERSIONS=8
 Environment=MAX_CACHE_GB=200

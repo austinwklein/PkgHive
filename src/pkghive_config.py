@@ -7,6 +7,7 @@ SETTINGS is the single source of truth: the TUI renders from it and the
 other tools read values through get().
 """
 
+import json
 import os
 import tempfile
 import tomllib
@@ -38,9 +39,29 @@ SETTINGS = [
     {"section": "sharing", "key": "discovery_timeout", "kind": "float", "default": 3.0,
      "min": 0.5, "label": "Discovery time (seconds)",
      "help": "How long to listen for nodes over mDNS."},
+    {"section": "vault", "key": "enabled", "kind": "bool", "default": False,
+     "label": "Run the Vault plugin",
+     "help": "Keep older package versions for the whole hive. Use on an always-on server."},
+    {"section": "vault", "key": "versions", "kind": "int", "default": 8, "min": 1,
+     "label": "Versions kept per package",
+     "help": "The vault keeps this many versions back, not just the latest."},
+    {"section": "vault", "key": "max_gb", "kind": "float", "default": 1000.0, "min": 1.0,
+     "label": "Vault storage limit (GB)",
+     "help": "Oldest versions roll off first once this is full."},
+    {"section": "vault", "key": "fill_peers", "kind": "bool", "default": True,
+     "label": "Fill from peers",
+     "help": "Copy verified packages that other nodes hold."},
+    {"section": "vault", "key": "interval_s", "kind": "int", "default": 300, "min": 30,
+     "label": "Check peers every (seconds)",
+     "help": "How often the vault asks peers for new packages."},
+    {"section": "vault", "key": "verify", "kind": "choice", "default": "rpm",
+     "choices": [("RPM signature", "rpm"), ("Hash only", "none")],
+     "label": "Verify before storing",
+     "help": "rpm = reject files whose GPG signature is not trusted by this machine."},
 ]
 
-SECTION_TITLES = {"storage": "Storage", "sharing": "Sharing & Discovery"}
+SECTION_TITLES = {"storage": "Storage", "sharing": "Sharing & Discovery",
+                  "vault": "Vault (archive plugin)"}
 
 
 def defaults():
@@ -83,6 +104,35 @@ def _fmt(v):
     return repr(v)
 
 
+def _toml_value(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    if isinstance(v, list):
+        return "[" + ", ".join(_toml_value(x) for x in v) + "]"
+    return json.dumps(str(v))  # JSON string escapes are valid TOML
+
+
+def _extras(path):
+    """Tables the TUI does not manage ([tags], [peers], [vault_keep]...), as TOML
+    lines, so saving settings never deletes them."""
+    try:
+        with open(path, "rb") as f:
+            data = tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError):
+        return []
+    lines = []
+    for section, table in data.items():
+        if section in SECTION_TITLES or not isinstance(table, dict):
+            continue
+        rows = [(k, v) for k, v in table.items() if not isinstance(v, dict)]
+        if rows:
+            lines.append(f"\n[{json.dumps(section)}]\n")
+            lines.extend(f"{json.dumps(k)} = {_toml_value(v)}\n" for k, v in rows)
+    return lines
+
+
 def save(cfg, path=None):
     path = path or CONFIG_PATH
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -92,6 +142,7 @@ def save(cfg, path=None):
         for s in SETTINGS:
             if s["section"] == section:
                 lines.append(f"{s['key']} = {_fmt(cfg[section][s['key']])}\n")
+    lines.extend(_extras(path))
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))
     with os.fdopen(fd, "w") as f:
         f.writelines(lines)

@@ -4,7 +4,7 @@ defmodule PkgHiveDashboardWeb.LiveTest do
 
   test "all pages render", %{conn: conn} do
     for {path, text} <- [{"/", "Good evening"}, {"/network", "Topology"}, {"/packages", "Version matrix"},
-                         {"/vault", "archive contributor"}, {"/settings", "Node role"}] do
+                         {"/vault", "archive contributor"}, {"/settings", "Plugins"}] do
       {:ok, _lv, html} = live(conn, path)
       assert html =~ text
     end
@@ -56,20 +56,44 @@ defmodule PkgHiveDashboardWeb.LiveTest do
     assert html =~ "vault-01"
   end
 
-  test "settings interactions + save", %{conn: conn} do
+  test "vault is a minimal opt-in plugin", %{conn: conn} do
     {:ok, lv, html} = live(conn, "/settings")
-    assert html =~ "Versions kept per package"
-    html = lv |> element("button", "Peer") |> render_click()
-    assert html =~ "only caches what it downloads"
-    lv |> element("button", "Archive (vault)") |> render_click()
+    refute html =~ "Vault retention"
+    assert html =~ "Local cache"
+    html = lv |> element("button[phx-value-on='1']", "Add") |> render_click()
+    assert html =~ "Vault retention" and html =~ "dnf install pkghive-vault"
+    html = lv |> element("button[phx-value-on='0']", "Remove") |> render_click()
+    refute html =~ "Vault retention"
+  end
+
+  test "settings interactions + save", %{conn: conn} do
+    {:ok, lv, _} = live(conn, "/settings")
+    lv |> element("button[phx-value-on='1']") |> render_click()
+    html = lv |> form("#f-vault_versions", %{"v" => "5"}) |> render_change()
+    assert html =~ "unsaved changes"
     html = lv |> form("#f-cache_gb", %{"v" => "5"}) |> render_change()
-    assert html =~ "5 GB" and html =~ "unsaved changes"
-    assert html =~ "Would prune"
+    assert html =~ "5 GB" and html =~ "Would prune"
     lv |> element(".toggle[phx-value-k='use_peers']") |> render_click()
     lv |> element("button[phx-value-r='F41']") |> render_click()
+    lv |> element("button[phx-value-e='lru'][phx-value-scope='vault']") |> render_click()
     assert lv |> element("button", "Save changes") |> render_click() =~ "Saved to /etc/pkghive/config.toml"
     html = lv |> element("button", "Reset") |> render_click()
-    assert html =~ "Defaults loaded"
+    assert html =~ "Defaults loaded" and not (html =~ "Vault retention")
+  end
+
+  test "arch tags are open and cache warming has a validated schedule", %{conn: conn} do
+    {:ok, lv, _} = live(conn, "/settings")
+    lv |> element("button[phx-value-on='1']") |> render_click()
+    html = lv |> form("#f-add-arch", %{"tag" => "riscv64"}) |> render_submit()
+    assert html =~ "riscv64"
+    assert lv |> form("#f-add-arch", %{"tag" => "bad tag!"}) |> render_submit() =~ "Tags use letters"
+    refute render(lv) =~ "Next run"
+    lv |> element(".toggle[phx-value-k='warm']") |> render_click()
+    assert render(lv) =~ "Next run: tomorrow 03:00"
+    html = lv |> form("#f-cron", %{"cron" => "nonsense"}) |> render_change()
+    assert html =~ "Needs five fields"
+    html = lv |> element("button", "Weekly Sun") |> render_click()
+    assert html =~ "Next run: Sunday 03:00"
   end
 
   test "vault ticks", %{conn: conn} do

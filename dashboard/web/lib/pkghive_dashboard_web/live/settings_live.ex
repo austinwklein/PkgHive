@@ -9,6 +9,8 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
     vault_versions: {1, 12, 1}, vault_gb: {50, 2048, 50}
   }
   @all_releases ["F44", "F43", "F42", "F41"]
+  @cron_presets ["0 * * * *", "0 3 * * *", "0 3 * * 0"]
+  @preset_labels [{"0 * * * *", "Hourly"}, {"0 3 * * *", "Nightly 03:00"}, {"0 3 * * 0", "Weekly Sun"}]
 
   def mount(_params, _session, socket) do
     {:ok, assign(socket, page_title: "Settings", s: Mock.default_settings(), saved: Mock.default_settings())}
@@ -21,11 +23,20 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
     {:noreply, update(socket, :s, &Map.put(&1, k, val))}
   end
 
-  def handle_event("toggle", %{"k" => k}, socket) when k in ~w(fill_peers mirror_sync use_peers serve subnet_only),
+  def handle_event("toggle", %{"k" => k}, socket) when k in ~w(fill_peers mirror_sync use_peers serve subnet_only warm),
     do: {:noreply, update(socket, :s, &Map.update!(&1, String.to_existing_atom(k), fn v -> !v end))}
 
-  def handle_event("role", %{"r" => r}, socket), do: {:noreply, update(socket, :s, &Map.put(&1, :role, String.to_existing_atom(r)))}
-  def handle_event("evict", %{"e" => e}, socket), do: {:noreply, update(socket, :s, &Map.put(&1, :eviction, String.to_existing_atom(e)))}
+  # Plugins: core + dashboard are always on; the vault can be added or removed.
+  def handle_event("vault", %{"on" => "1"}, socket),
+    do: {:noreply, socket |> update(:s, &%{&1 | vault: true}) |> Toast.push("Vault plugin added (mock) · would run: dnf install pkghive-vault")}
+
+  def handle_event("vault", _, socket),
+    do: {:noreply, socket |> update(:s, &%{&1 | vault: false}) |> Toast.push("Vault plugin removed (mock) · stored packages are kept on disk")}
+
+  def handle_event("evict", %{"e" => e, "scope" => scope}, socket) when e in ~w(oldest largest lru) and scope in ~w(cache vault) do
+    key = if scope == "vault", do: :vault_eviction, else: :eviction
+    {:noreply, update(socket, :s, &Map.put(&1, key, String.to_existing_atom(e)))}
+  end
 
   def handle_event("release", %{"r" => r}, socket) when r in @all_releases do
     update(socket, :s, fn s ->
@@ -34,6 +45,37 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
     end)
     |> then(&{:noreply, &1})
   end
+
+  # Arch is just another tag: any value can be added, nothing is hardcoded.
+  def handle_event("arch", %{"a" => a}, socket) do
+    {:noreply, update(socket, :s, fn s ->
+      %{s | arches: if(a in s.arches, do: List.delete(s.arches, a), else: s.arches ++ [a])}
+    end)}
+  end
+
+  def handle_event("add_arch", %{"tag" => tag}, socket) do
+    tag = tag |> String.trim() |> String.downcase()
+
+    cond do
+      not Regex.match?(~r/^[a-z0-9][a-z0-9_.-]{0,31}$/, tag) ->
+        {:noreply, Toast.push(socket, "Tags use letters, digits, . _ - (max 32)")}
+
+      tag in socket.assigns.s.known_arches ->
+        {:noreply, socket}
+
+      true ->
+        {:noreply, update(socket, :s, &%{&1 | known_arches: &1.known_arches ++ [tag], arches: &1.arches ++ [tag]})}
+    end
+  end
+
+  def handle_event("preset", %{"cron" => cron}, socket) when cron in @cron_presets,
+    do: {:noreply, update(socket, :s, &%{&1 | warm_cron: cron})}
+
+  def handle_event("cron", %{"cron" => cron}, socket),
+    do: {:noreply, update(socket, :s, &%{&1 | warm_cron: String.trim(cron)})}
+
+  def handle_event("scope", %{"v" => v}, socket) when v in ~w(inventory installed),
+    do: {:noreply, update(socket, :s, &%{&1 | warm_scope: String.to_existing_atom(v)})}
 
   def handle_event("save", _, socket),
     do: {:noreply, socket |> assign(:saved, socket.assigns.s) |> Toast.push("Saved to /etc/pkghive/config.toml (mock — nothing written)")}
@@ -74,30 +116,57 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
     """
   end
 
+  attr :scope, :string, required: true
+  attr :value, :atom, required: true
+  defp evict(assigns) do
+    ~H"""
+    <div class="it"><div><div class="t">Eviction policy</div><div class="s">Which files go first when over the limit.</div></div><div class="r"><div class="seg"><button :for={{k, l} <- [oldest: "Oldest", largest: "Largest", lru: "LRU"]} class={@value == k && "on"} phx-click="evict" phx-value-e={k} phx-value-scope={@scope}>{l}</button></div></div></div>
+    """
+  end
+
+  # Five space-separated cron fields of digits, * , - /  (the real node validates properly)
+  defp cron_ok?(c), do: Regex.match?(~r"^([0-9*/,\-]+ ){4}[0-9*/,\-]+$", c)
+
+  # Mock: only the presets have a believable next-run text
+  defp next_run("0 * * * *"), do: "in about 40 minutes"
+  defp next_run("0 3 * * *"), do: "tomorrow 03:00"
+  defp next_run("0 3 * * 0"), do: "Sunday 03:00"
+  defp next_run(_), do: "per schedule"
+
   def render(assigns) do
-    assigns = assign(assigns, pv: Mock.preview(assigns.s), all_releases: @all_releases, dirty: assigns.s != assigns.saved)
+    assigns = assign(assigns, pv: Mock.preview(assigns.s), all_releases: @all_releases, preset_labels: @preset_labels, dirty: assigns.s != assigns.saved)
     ~H"""
     <Layouts.shell active={:settings} title="Settings" sub="Same options as the terminal UI · syncs to /etc/pkghive/config.toml" toast={@toast}>
       <div class="grid cols-set" style="align-items:start">
         <div class="grid">
           <div class="card"><h3>Appearance <small>saved in this browser</small></h3><div id="appearance" phx-update="ignore"></div></div>
-          <div class="card"><h3>Node role <small>decentralized · optional</small></h3>
-            <div class="seg" style="align-self:flex-start;margin-bottom:18px"><button class={@s.role == :peer && "on"} phx-click="role" phx-value-r="peer">Peer</button><button class={@s.role == :archive && "on"} phx-click="role" phx-value-r="archive">Archive (vault)</button></div>
-            <div class="list" :if={@s.role == :archive}>
-              <.slider k={:vault_versions} label="Versions kept per package" help="Archive nodes keep this many versions back, not just the latest." value={@s.vault_versions} shown={"#{@s.vault_versions}"} />
-              <.slider k={:vault_gb} label="Storage allotted" help="Oldest versions roll off first once this is full." value={@s.vault_gb} shown={gb_label(@s.vault_gb)} />
-              <div class="it"><div style="flex:1"><div class="t">Releases to keep</div><div class="s" style="margin-bottom:8px">Each file is tagged release · arch · repo.</div>
-                <button :for={r <- @all_releases} class={["chip range-chip", r in @s.releases && "a"]} style="margin-right:6px" phx-click="release" phx-value-r={r}>{r}</button></div></div>
-              <.tog k={:fill_peers} on={@s.fill_peers} label="Fill from peers" help="Copy verified packages other nodes download." />
-              <.tog k={:mirror_sync} on={@s.mirror_sync} label="Scheduled mirror sync" help="Run dnf reposync nightly for tracked releases." />
-            </div>
-            <div class="note" :if={@s.role == :peer}>This node only caches what it downloads itself. Switch to <b>Archive</b> to keep older versions for the whole hive.</div>
-          </div>
-          <div class="card"><h3>Storage <small>rolling cache</small></h3><div class="list">
+          <div class="card"><h3>Plugins <small>core is required · the rest are optional</small></h3><div class="list">
+            <div class="it"><div><div class="t">Core <span class="chip g">installed</span></div><div class="s">Node server, discovery and the cache. Every machine runs this.</div></div></div>
+            <div class="it"><div><div class="t">Dashboard <span class="chip g">this page</span></div><div class="s">The web UI. Run it on one or two always-on machines.</div></div></div>
+            <div class="it" :if={@s.vault}><div><div class="t">Vault <span class="chip a">archive</span></div><div class="s">Keeps older versions for the whole hive. Best on an always-on server.</div></div><div class="r"><button class="pill ghost" phx-click="vault" phx-value-on="0">Remove</button></div></div>
+            <div class="it" :if={!@s.vault}><div><div class="t">Vault</div><div class="s">Optional. Keeps older versions for the whole hive.</div></div><div class="r"><button class="pill ghost" phx-click="vault" phx-value-on="1">Add</button></div></div></div></div>
+          <div class="card"><h3>Local cache <small>every node · rolling storage</small></h3><div class="list">
             <.slider k={:versions} label="Versions to keep per package" help="Older cached RPMs past this count are pruned first." value={@s.versions} shown={"#{@s.versions}"} />
             <.slider k={:cache_gb} label="Cache size limit" help="Evicts files when the cache grows past this." value={@s.cache_gb} shown={"#{@s.cache_gb} GB"} />
             <.slider k={:free_gb} label="Keep disk free" help="Also evict when free space drops below this." value={@s.free_gb} shown={"#{@s.free_gb} GB"} />
-            <div class="it"><div><div class="t">Eviction policy</div><div class="s">Which files go first when over the limit.</div></div><div class="r"><div class="seg"><button :for={{k, l} <- [oldest: "Oldest", largest: "Largest", lru: "LRU"]} class={@s.eviction == k && "on"} phx-click="evict" phx-value-e={k}>{l}</button></div></div></div></div></div>
+            <.evict scope="cache" value={@s.eviction} /></div></div>
+          <div class="card" :if={@s.vault}><h3>Vault retention <small>archive · always-on server</small></h3><div class="list">
+            <.slider k={:vault_versions} label="Versions kept per package" help="The vault keeps this many versions back, not just the latest." value={@s.vault_versions} shown={"#{@s.vault_versions}"} />
+            <.slider k={:vault_gb} label="Storage allotted" help="Oldest versions roll off first once this is full." value={@s.vault_gb} shown={gb_label(@s.vault_gb)} />
+            <.evict scope="vault" value={@s.vault_eviction} />
+            <div class="it" style="display:block"><div class="t">What to keep <small class="s">release × arch · any tag works</small></div>
+              <div class="s" style="margin:4px 0 8px">Each file is tagged release · arch · repo. Only checked combinations are stored.</div>
+              <div style="margin-bottom:6px"><button :for={r <- @all_releases} class={["chip range-chip", r in @s.releases && "a"]} style="margin-right:6px" phx-click="release" phx-value-r={r}>{r}</button></div>
+              <div><button :for={a <- @s.known_arches} class={["chip range-chip", a in @s.arches && "a"]} style="margin-right:6px" phx-click="arch" phx-value-a={a}>{a}</button>
+                <form phx-submit="add_arch" id="f-add-arch" style="display:inline-flex;gap:6px"><input class="pill ghost" style="width:120px" name="tag" placeholder="+ tag (riscv64)" autocomplete="off" /></form></div></div>
+            <.tog k={:fill_peers} on={@s.fill_peers} label="Fill from peers" help="Copy verified packages other nodes download." />
+            <.tog k={:mirror_sync} on={@s.mirror_sync} label="Scheduled mirror sync" help="Run dnf reposync nightly for tracked releases." /></div></div>
+          <div class="card"><h3>Cache warming <small>pre-caching · runs on this node</small></h3><div class="list">
+            <.tog k={:warm} on={@s.warm} label="Fetch new versions ahead of time" help="On a schedule, download updates for packages the hive already holds, so nodes find them on the LAN." />
+            <div :if={@s.warm}>
+              <div class="it"><div><div class="t">Schedule</div><div class="s">Cron syntax: minute hour day month weekday.</div></div><div class="r"><div class="seg"><button :for={{c, l} <- @preset_labels} class={@s.warm_cron == c && "on"} phx-click="preset" phx-value-cron={c}>{l}</button></div></div></div>
+              <div class="it"><div><div class="t">Custom</div><div class="s" :if={cron_ok?(@s.warm_cron)}>Next run: {next_run(@s.warm_cron)}</div><div class="s" :if={!cron_ok?(@s.warm_cron)} style="color:var(--bad-fg)">Needs five fields, e.g. 30 2 * * 1-5</div></div><div class="r"><form phx-change="cron" id="f-cron"><input class="pill ghost mono" style="width:150px;text-align:center" name="cron" value={@s.warm_cron} phx-debounce="400" autocomplete="off" /></form></div></div>
+              <div class="it"><div><div class="t">What to warm</div><div class="s">Packages seen in hive inventories, or only what is installed here.</div></div><div class="r"><div class="seg"><button :for={{k, l} <- [inventory: "Hive inventory", installed: "Installed here"]} class={@s.warm_scope == k && "on"} phx-click="scope" phx-value-v={k}>{l}</button></div></div></div></div></div></div>
           <div class="card"><h3>Sharing &amp; discovery</h3><div class="list">
             <.tog k={:use_peers} on={@s.use_peers} label="Fetch from LAN peers" help="Off means dnf always uses the mirror." />
             <.tog k={:serve} on={@s.serve} label="Serve my cache to peers" help="Let other nodes download from this machine." />

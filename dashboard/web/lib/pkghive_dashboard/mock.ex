@@ -129,8 +129,11 @@ defmodule PkgHiveDashboard.Mock do
   # ---------- settings ----------
   def default_settings do
     %{
-      role: :archive, vault_versions: 8, vault_gb: 1000, releases: ["F44", "F43", "F42"],
+      vault: false, vault_versions: 8, vault_gb: 1000, vault_eviction: :oldest,
+      releases: ["F44", "F43", "F42"], arches: ["x86_64", "aarch64"],
+      known_arches: ["x86_64", "aarch64", "ppc64le", "s390x"],
       fill_peers: true, mirror_sync: false,
+      warm: false, warm_cron: "0 3 * * *", warm_scope: :inventory,
       versions: 3, cache_gb: 20, free_gb: 5, eviction: :oldest,
       use_peers: true, serve: true, subnet_only: false, port: 5000
     }

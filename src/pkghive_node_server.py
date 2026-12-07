@@ -21,6 +21,7 @@ from zeroconf import Zeroconf, ServiceInfo, ServiceBrowser
 import pkghive_cache
 import pkghive_config
 import pkghive_node_info as info_mod
+import pkghive_plugins
 from pkghive_node_search import NodeListener
 
 SERVICE_TYPE = "_pkghive._tcp.local."
@@ -28,6 +29,7 @@ PKG_DIR = "/var/cache/pkghive"
 DEFAULT_PORT = 5000
 
 # Filled in by main(); read by the request handler.
+PLUGINS = []
 NODE = {"id": "", "name": "", "host": "", "ip": "", "port": 0, "tags": {},
         "plugins": ["core"], "started": time.time(), "listener": None}
 
@@ -90,6 +92,7 @@ def build_status():
         "id": NODE["id"], "name": NODE["name"], "host": NODE["host"],
         "version": info_mod.VERSION, "ip": NODE["ip"], "port": NODE["port"],
         "tags": NODE["tags"], "plugins": NODE["plugins"],
+        "plugin_status": {p.name: p.status() for p in PLUGINS},
         "uptime_s": int(time.time() - NODE["started"]),
         "cache": {"packages": len(sizes), "bytes": sum(sizes)},
         "sharing": {"use_peers": pkghive_config.get("sharing", "use_peers")},
@@ -110,6 +113,7 @@ def build_peers():
         peers.append({"id": props.get("id"), "name": n["node_name"],
                       "addresses": n["addresses"], "port": n["port"],
                       "version": props.get("version"),
+                      "plugins": str(props.get("plugins", "core")).split(","),
                       "tags": props.get("tags", {}) if isinstance(props.get("tags"), dict) else {},
                       "static": bool(props.get("static"))})
     return peers
@@ -167,6 +171,9 @@ class ManifestHandler(BaseHTTPRequestHandler):
             items = info_mod.inventory(pkghive_cache.build_index())
             self._json({"node": NODE["id"], "count": len(items),
                         "bytes": sum(i["size"] for i in items), "items": items})
+        elif path.startswith("/vault/") and any(
+                (obj := p.handle_get(path)) is not None for p in PLUGINS):
+            self._json(obj)
         elif self.path == "/manifest":
             packages, manifests = load_manifests()
             self.send_response(200)
@@ -219,6 +226,7 @@ def advertise_service(node_name, ip, port):
             "name": node_name,
             "version": info_mod.VERSION,
             "tags": json.dumps(NODE["tags"], separators=(",", ":")),
+            "plugins": ",".join(NODE["plugins"]),
         },
     )
     # allow_name_change: a restarted container may still have a stale record around
@@ -236,6 +244,8 @@ def main():
 
     NODE["id"] = info_mod.node_id()
     NODE["tags"] = info_mod.tags()
+    PLUGINS.extend(pkghive_plugins.load())
+    NODE["plugins"] = ["core"] + [p.name for p in PLUGINS]
     NODE["host"], NODE["ip"] = host, ip
     # Stable name: same host + id gives the same name after a restart
     node_name = f"pkghive-{host}-{NODE['id'][:6]}"
@@ -251,9 +261,15 @@ def main():
     NODE["listener"] = NodeListener()
     ServiceBrowser(zeroconf, SERVICE_TYPE, NODE["listener"])
 
+    ctx = {"id": NODE["id"], "name": node_name, "tags": NODE["tags"], "peers": build_peers}
+    for p in PLUGINS:
+        p.start(ctx)
+
     # Graceful shutdown
     def shutdown(signum, frame):
         print("\n[System] Shutting down node...")
+        for p in PLUGINS:
+            p.stop()
         http_server.shutdown()
         zeroconf.unregister_service(info)
         zeroconf.close()

@@ -3,6 +3,10 @@
 set -e
 mkdir -p /etc/pkghive
 printf '[storage]\nmax_versions = %s\nmax_cache_gb = %s\n' "${MAX_VERSIONS:-3}" "${MAX_CACHE_GB:-20}" > /etc/pkghive/config.toml
+if [ "${ROLE:-peer}" = "vault" ]; then
+  # Test vault: plugin on, trust nothing it cannot hash; signatures are checked unless VAULT_VERIFY=none
+  printf '\n[vault]\nenabled = true\nversions = %s\ninterval_s = 60\nverify = "%s"\n' "${MAX_VERSIONS:-8}" "${VAULT_VERIFY:-rpm}" >> /etc/pkghive/config.toml
+fi
 grep -q '^keepcache' /etc/dnf/dnf.conf 2>/dev/null || echo 'keepcache=True' >> /etc/dnf/dnf.conf
 if [ "${WARM:-0}" = "1" ]; then
   echo "[test] warming dnf cache (downloadonly)..."

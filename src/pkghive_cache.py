@@ -20,6 +20,11 @@ DEFAULT_CACHE_GLOBS = [
 ]
 
 
+# Extra directories plugins (the vault) add so their files are served by hash too.
+# They are only indexed/served, never pruned by `pkghive prune`.
+EXTRA_DIRS = []
+
+
 def cache_dirs():
     """Package cache dirs. Override with PKGHIVE_CACHE_DIRS=/a:/b (used for testing)."""
     override = os.environ.get("PKGHIVE_CACHE_DIRS")
@@ -46,10 +51,10 @@ def sha256_file(path, chunk=1024 * 1024):
 _memo = {}
 
 
-def build_index():
-    """Return {sha256: path} for every .rpm currently in the dnf cache."""
+def index_dirs(dirs):
+    """Return {sha256: path} for every .rpm under the given directories."""
     index = {}
-    for d in cache_dirs():
+    for d in dirs:
         for root, _dirs, files in os.walk(d):
             for fn in files:
                 if not fn.endswith(".rpm"):
@@ -66,6 +71,11 @@ def build_index():
                 except OSError:
                     continue
     return index
+
+
+def build_index():
+    """{sha256: path} for the dnf cache plus any plugin directories."""
+    return index_dirs(cache_dirs() + EXTRA_DIRS)
 
 
 def lookup(sha):
