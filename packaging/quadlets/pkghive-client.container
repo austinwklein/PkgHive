@@ -13,3 +13,5 @@ Volume=pkghive-client-state:/var/lib/pkghive
 
 [Service]
 Restart=always
+# The image build can run first (several minutes) and the start script upgrades PkgHive
+TimeoutStartSec=900
