@@ -48,8 +48,14 @@ defmodule PkgHiveDashboard.Hive.View do
   def dist_name(other), do: other
 
   def initials(%{role: :archive}), do: "▤"
+  # First letter plus the last digit when the name has one (node1 -> N1, node2 -> N2), else two letters
   def initials(n) do
-    n |> label() |> String.slice(0, 2) |> String.upcase()
+    l = label(n)
+
+    case Regex.run(~r/(\d)\D*$/, l) do
+      [_, d] -> String.upcase(String.slice(l, 0, 1)) <> d
+      _ -> l |> String.slice(0, 2) |> String.upcase()
+    end
   end
 
   def short_name(name), do: String.replace(name || "", ~r/^pkghive-/, "")

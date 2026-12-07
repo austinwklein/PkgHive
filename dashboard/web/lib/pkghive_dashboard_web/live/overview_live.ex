@@ -79,7 +79,7 @@ defmodule PkgHiveDashboardWeb.OverviewLive do
       </div>
 
       <div class="grid cols-3" style="margin-top:20px">
-        <div class="card"><h3>Pending upgrades <small>{@me.name} · from dnf</small></h3>
+        <div class="card"><h3>Pending upgrades <small>{View.label(@me)} · from dnf</small></h3>
           <div :if={@up.state == "ready"}>
             <div class="big" style="font-size:44px">{@up.total}</div>
             <div style="color:var(--muted);font-size:13px;margin:8px 0 18px">{@up.peer} from peers &amp; cache · {@up.mirror} from mirror</div>
@@ -88,7 +88,7 @@ defmodule PkgHiveDashboardWeb.OverviewLive do
           <div :if={@up.warnings != []} class="note" style="margin-top:12px;border-color:var(--warn-fg)"><b>Checksums unavailable:</b> {Enum.join(@up.warnings, "; ")}. Packages fall back to the mirror until this is fixed on the node.</div>
           <div :if={@up.state != "ready"} class="note">{if @up.state == "pending", do: "Asking dnf on the node… the first answer takes a minute after it starts.", else: "The node could not list upgrades (is dnf available there?)."}</div>
           <div class="push"><button class="pill" phx-click="fetch">Fetch from peers</button></div></div>
-        <div class="card"><h3>Cache storage <small>{@me.name}</small></h3>
+        <div class="card"><h3>Cache storage <small>{View.label(@me)}</small></h3>
           <div style="display:flex;align-items:center;gap:22px">
             <svg class="ring" viewBox="0 0 120 120" width="120"><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--track)" stroke-width="14"/><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--accent)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset={314 - 314 * @cache_pct / 100} transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-weight="800" font-size="24">{if @cache_pct == 0 and @me.bytes > 0, do: "<1", else: @cache_pct}%</text></svg>
             <div><div style="font-weight:800;font-size:22px">{View.bytes(@me.bytes)}</div><div style="color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5">of {View.bytes(@me.cap_bytes)} limit<br />{@me.rpms} RPM{if @me.rpms != 1, do: "s"}{if @me.versions, do: " · #{@me.versions} versions each"}</div></div></div>

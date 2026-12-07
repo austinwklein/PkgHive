@@ -175,6 +175,12 @@ defmodule PkgHiveDashboardWeb.LiveTest do
       end
     end
 
+    test "initials tell numbered nodes apart" do
+      assert View.initials(%{name: "pkghive-node1-aa", host: "node1", role: :peer}) == "N1"
+      assert View.initials(%{name: "pkghive-node2-bb", host: "node2", role: :peer}) == "N2"
+      assert View.initials(%{name: "pkghive-lab-dns", host: nil, role: :peer}) == "LA"
+    end
+
     test "formatting" do
       assert View.bytes(746_568) == "729 KB"
       assert View.bytes(8_100_000_000) == "7.5 GB"
