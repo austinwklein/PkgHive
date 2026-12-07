@@ -60,9 +60,9 @@ class Retention(unittest.TestCase):
     def test_size_cap_evicts_oldest_first(self):
         with tempfile.TemporaryDirectory() as d:
             self._store(d, ["a-1-1.fc45.x86_64.rpm", "b-1-1.fc45.x86_64.rpm", "c-1-1.fc45.x86_64.rpm"],
-                        size=1024 ** 3 // 2)
+                        size=10)
             vault = v.VaultPlugin(store=d)
-            vault.prune({"versions": 8, "max_gb": 1})
+            vault.prune({"versions": 8, "max_gb": 25 / v.GB})  # 25-byte cap, 3 files of 10 bytes
             left = sorted(os.listdir(os.path.join(d, "fedora-vault", "packages")))
         self.assertEqual(left, ["b-1-1.fc45.x86_64.rpm", "c-1-1.fc45.x86_64.rpm"])
 
