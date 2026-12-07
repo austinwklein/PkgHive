@@ -8,6 +8,8 @@ if [ "${ROLE:-peer}" = "vault" ]; then
   printf '\n[vault]\nenabled = true\nversions = %s\ninterval_s = 60\nverify = "%s"\n' "${MAX_VERSIONS:-8}" "${VAULT_VERIFY:-rpm}" >> /etc/pkghive/config.toml
 fi
 grep -q '^keepcache' /etc/dnf/dnf.conf 2>/dev/null || echo 'keepcache=True' >> /etc/dnf/dnf.conf
+# The image may predate zchunk support; pkghive needs unzck to read repo metadata
+command -v unzck >/dev/null 2>&1 || (dnf5 install -y zchunk || dnf install -y zchunk) >/dev/null 2>&1 || echo "[test] could not install zchunk"
 if [ "${WARM:-0}" = "1" ]; then
   echo "[test] warming dnf cache (downloadonly)..."
   (dnf5 upgrade -y --downloadonly 2>/dev/null || dnf upgrade -y --downloadonly 2>/dev/null || true)

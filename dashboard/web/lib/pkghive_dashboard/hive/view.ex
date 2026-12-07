@@ -1,14 +1,15 @@
 defmodule PkgHiveDashboard.Hive.View do
   @moduledoc "Pure helpers that turn a snapshot into what each page shows."
 
-  @gb 1_000_000_000
+  # Binary units, to match the node (max_cache_gb is GiB of disk, shown as GB like the config)
+  @gb 1_073_741_824
 
   # ---------- formatting ----------
   def bytes(nil), do: "—"
-  def bytes(n) when n >= 1_000_000_000_000, do: "#{trim(n / 1.0e12)} TB"
-  def bytes(n) when n >= 1_000_000_000, do: "#{trim(n / 1.0e9)} GB"
-  def bytes(n) when n >= 1_000_000, do: "#{trim(n / 1.0e6)} MB"
-  def bytes(n) when n >= 1_000, do: "#{trim(n / 1.0e3)} KB"
+  def bytes(n) when n >= 1_099_511_627_776, do: "#{trim(n / 1_099_511_627_776)} TB"
+  def bytes(n) when n >= 1_073_741_824, do: "#{trim(n / 1_073_741_824)} GB"
+  def bytes(n) when n >= 1_048_576, do: "#{trim(n / 1_048_576)} MB"
+  def bytes(n) when n >= 1024, do: "#{trim(n / 1024)} KB"
   def bytes(n), do: "#{n} B"
 
   def gb(n), do: trim((n || 0) / @gb)
@@ -128,7 +129,8 @@ defmodule PkgHiveDashboard.Hive.View do
   def upgrade_counts(snap) do
     items = snap.upgrades["items"] || []
     peer = Enum.count(items, &(&1["state"] in ["peer", "cached"]))
-    %{total: length(items), peer: peer, mirror: length(items) - peer, state: snap.upgrades["state"]}
+    %{total: length(items), peer: peer, mirror: length(items) - peer, state: snap.upgrades["state"],
+      warnings: snap.upgrades["warnings"] || []}
   end
 
   def donors(snap) do

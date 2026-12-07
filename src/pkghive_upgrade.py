@@ -35,6 +35,8 @@ from pkghive_node_search import discover
 NS = {"c": "http://linux.duke.edu/metadata/common",
       "r": "http://linux.duke.edu/metadata/rpm"}
 CACHE_ROOTS = ["/var/cache/libdnf5", "/var/cache/dnf"]
+# Reasons metadata could not be read (e.g. unzck missing); shown by the node and the dashboard
+WARNINGS = []
 
 
 def dnf_bin():
@@ -145,7 +147,9 @@ def load_checksums(repoid, wanted=None):
                             return result
             except (OSError, RuntimeError, subprocess.CalledProcessError,
                     ET.ParseError) as e:
-                print(f"  (skipping {os.path.basename(primary)}: {e})", file=sys.stderr)
+                msg = f"cannot read {os.path.basename(primary)}: {e}"
+                WARNINGS.append(msg)
+                print(f"  ({msg})", file=sys.stderr)
     return result
 
 
@@ -197,6 +201,7 @@ def plan(nodes, local=None):
 
     state: "cached" (already in the dnf cache), "peer" (a donor holds the hash),
     "mirror" (no donor, or no checksum known: dnf will fetch it)."""
+    del WARNINGS[:]
     upgrades = list_upgrades()
     checksums = {}
     for repoid in {u[5] for u in upgrades}:

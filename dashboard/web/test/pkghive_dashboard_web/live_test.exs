@@ -110,6 +110,13 @@ defmodule PkgHiveDashboardWeb.LiveTest do
       assert lv |> element("button", "1W") |> render_click() =~ "7 days"
     end
 
+    test "overview says why checksums are missing", %{conn: conn} do
+      snap = go_live()
+      Hive.put_snapshot(%{snap | upgrades: Map.put(snap.upgrades, "warnings", ["cannot read primary.xml.zck: unzck not found"])})
+      {:ok, _lv, html} = live(conn, "/")
+      assert html =~ "Checksums unavailable" and html =~ "unzck not found"
+    end
+
     test "network shows real peers, marks the dead one, no demo switch", %{conn: conn} do
       go_live()
       {:ok, lv, html} = live(conn, "/network")
@@ -169,8 +176,8 @@ defmodule PkgHiveDashboardWeb.LiveTest do
     end
 
     test "formatting" do
-      assert View.bytes(746_568) == "747 KB"
-      assert View.bytes(8_100_000_000) == "8.1 GB"
+      assert View.bytes(746_568) == "729 KB"
+      assert View.bytes(8_100_000_000) == "7.5 GB"
       assert View.dist_label("fc45") == "F45"
       assert View.ago(100, 100) == "just now" and View.ago(0, 7200) == "2 hr ago"
     end

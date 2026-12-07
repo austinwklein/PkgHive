@@ -85,6 +85,7 @@ defmodule PkgHiveDashboardWeb.OverviewLive do
             <div style="color:var(--muted);font-size:13px;margin:8px 0 18px">{@up.peer} from peers &amp; cache · {@up.mirror} from mirror</div>
             <div class="bar" style="height:14px"><span :if={@up.total > 0} style={"width:#{@up.peer / @up.total * 100}%;background:linear-gradient(90deg,#7BE0A8,#2fcf7f)"}></span><span :if={@up.total > 0} style={"width:#{@up.mirror / @up.total * 100}%"}></span></div>
           </div>
+          <div :if={@up.warnings != []} class="note" style="margin-top:12px;border-color:var(--warn-fg)"><b>Checksums unavailable:</b> {Enum.join(@up.warnings, "; ")}. Packages fall back to the mirror until this is fixed on the node.</div>
           <div :if={@up.state != "ready"} class="note">{if @up.state == "pending", do: "Asking dnf on the node… the first answer takes a minute after it starts.", else: "The node could not list upgrades (is dnf available there?)."}</div>
           <div class="push"><button class="pill" phx-click="fetch">Fetch from peers</button></div></div>
         <div class="card"><h3>Cache storage <small>{@me.name}</small></h3>

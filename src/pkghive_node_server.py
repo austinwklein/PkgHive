@@ -31,7 +31,7 @@ DEFAULT_PORT = 5000
 
 # Filled in by main(); read by the request handler.
 PLUGINS = []
-UPGRADES = {"state": "pending", "at": None, "items": [], "error": None}
+UPGRADES = {"state": "pending", "at": None, "items": [], "error": None, "warnings": []}
 NODE = {"id": "", "name": "", "host": "", "ip": "", "port": 0, "tags": {},
         "plugins": ["core"], "started": time.time(), "listener": None}
 
@@ -138,7 +138,8 @@ def refresh_upgrades():
         if pkghive_config.get("sharing", "use_peers"):
             nodes = [{"addresses": p["addresses"], "port": p["port"]} for p in build_peers()]
         items = pkghive_upgrade.plan(nodes)
-        UPGRADES.update(state="ready", at=int(time.time()), items=items, error=None)
+        UPGRADES.update(state="ready", at=int(time.time()), items=items, error=None,
+                        warnings=sorted(set(pkghive_upgrade.WARNINGS)))
     except (Exception, SystemExit) as e:  # dnf missing, offline, ...
         UPGRADES.update(state="error", at=int(time.time()), error=str(e)[:300])
 

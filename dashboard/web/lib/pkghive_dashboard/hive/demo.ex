@@ -2,7 +2,7 @@ defmodule PkgHiveDashboard.Hive.Demo do
   @moduledoc "A believable fake hive in the same shape as a live snapshot (used when no core is configured)."
   alias PkgHiveDashboard.Mock
 
-  @gb 1_000_000_000
+  @gb 1_073_741_824
 
   def snapshot(name \\ "Demo hive", error \\ nil) do
     nodes = [self_node() | peers(6)]
