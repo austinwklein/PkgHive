@@ -10,7 +10,6 @@ Network=hive.network
 Volume=/home/quadrunner/opt/pkghive/dashboard/web:/app:z
 WorkingDir=/app
 Environment=MIX_ENV=dev
-Environment=QR_UPDATE_TEST=1
 Environment=PKGHIVE_CORE_URL=http://pkghive-node1:5000
 Environment=PKGHIVE_HIVE_NAME=TestHive
 Exec=sh -c "mix local.hex --force && mix local.rebar --force && mix deps.get && mix phx.server"
