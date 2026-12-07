@@ -257,7 +257,7 @@ def start_http_server(ip, port):
     """Start the HTTP server (auto-increment port if in use)."""
     while True:
         try:
-            server = ThreadingHTTPServer((ip, port), ManifestHandler)
+            server = ThreadingHTTPServer(("0.0.0.0", port), ManifestHandler)  # all interfaces: localhost works too; mDNS still advertises ip
             break
         except OSError as e:
             if e.errno == 98:  # Address already in use
@@ -271,7 +271,7 @@ def start_http_server(ip, port):
 
     thread = threading.Thread(target=serve, daemon=True)
     thread.start()
-    print(f"[HTTP] Serving manifest at http://{ip}:{port}/manifest")
+    print(f"[HTTP] Serving on 0.0.0.0:{port} (advertised as http://{ip}:{port}/manifest)")
     return server, port
 
 
