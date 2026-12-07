@@ -19,6 +19,7 @@ import gzip
 import hashlib
 import lzma
 import os
+import shutil
 import subprocess
 import sys
 import urllib.request
@@ -35,25 +36,32 @@ CACHE_ROOTS = ["/var/cache/libdnf5", "/var/cache/dnf"]
 
 def dnf_bin():
     for name in ("dnf5", "dnf"):
-        if subprocess.call(["which", name], stdout=subprocess.DEVNULL,
-                           stderr=subprocess.DEVNULL) == 0:
+        if shutil.which(name):
             return name
     sys.exit("dnf not found")
 
 
 def list_upgrades():
-    """Return [(name, epoch, version, release, arch, repoid)] from dnf."""
-    qf = r"%{name}|%{epoch}|%{version}|%{release}|%{arch}|%{reponame}\n"
-    out = subprocess.run([dnf_bin(), "repoquery", "--upgrades", "-q", "--queryformat", qf],
-                         capture_output=True, text=True)
-    if out.returncode != 0:
-        sys.exit(f"dnf repoquery failed:\n{out.stderr}")
-    rows = []
-    for line in out.stdout.splitlines():
-        parts = line.strip().split("|")
-        if len(parts) == 6:
-            rows.append(tuple(parts))
-    return rows
+    """Return [(name, epoch, version, release, arch, repoid)] from dnf.
+
+    dnf5 calls the repo tag %{repoid}; dnf4 calls it %{reponame}. Try the first, fall back to the
+    second. The line ending is a real newline so it works whether or not dnf expands "\\n".
+    """
+    last_err = ""
+    for repo_tag in ("repoid", "reponame"):
+        qf = "%{name}|%{epoch}|%{version}|%{release}|%{arch}|%{" + repo_tag + "}\n"
+        out = subprocess.run([dnf_bin(), "repoquery", "--upgrades", "-q", "--queryformat", qf],
+                             capture_output=True, text=True)
+        if out.returncode != 0:
+            last_err = out.stderr or out.stdout
+            continue
+        rows = []
+        for line in out.stdout.splitlines():
+            parts = line.strip().split("|")
+            if len(parts) == 6:
+                rows.append(tuple(parts))
+        return rows
+    sys.exit(f"dnf repoquery failed:\n{last_err}")
 
 
 def open_metadata(path):
