@@ -22,6 +22,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -64,7 +65,32 @@ def list_upgrades():
     sys.exit(f"dnf repoquery failed:\n{last_err}")
 
 
+class _Zck:
+    """Decompress a zchunk file with `unzck` (from the zchunk package)."""
+    def __init__(self, path):
+        if not shutil.which("unzck"):
+            raise RuntimeError("unzck not found (install the zchunk package)")
+        self.tmp = tempfile.TemporaryDirectory()
+        link = os.path.join(self.tmp.name, "primary.xml.zck")
+        os.symlink(path, link)
+        subprocess.run(["unzck", link], check=True, cwd=self.tmp.name,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        self.f = open(os.path.join(self.tmp.name, "primary.xml"), "rb")
+
+    def read(self, n=-1):
+        return self.f.read(n)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.f.close()
+        self.tmp.cleanup()
+
+
 def open_metadata(path):
+    if path.endswith(".zck"):
+        return _Zck(path)
     if path.endswith(".gz"):
         return gzip.open(path, "rb")
     if path.endswith(".bz2"):
@@ -74,37 +100,50 @@ def open_metadata(path):
     if path.endswith(".zst"):
         proc = subprocess.Popen(["zstd", "-dc", path], stdout=subprocess.PIPE)
         return proc.stdout
-    return open(path, "rb")
+    if path.endswith(".xml"):
+        return open(path, "rb")
+    return None  # unknown format: skip rather than crash
 
 
 def repo_dirs(repoid):
     dirs = []
     for root in CACHE_ROOTS:
         dirs.extend(glob.glob(os.path.join(root, f"{repoid}-*")))
-    return dirs
+    return sorted(dirs, key=os.path.getmtime, reverse=True)
 
 
-def load_checksums(repoid):
-    """{(name, epoch, ver, rel, arch): (sha256, rpm_basename, packages_dir)}"""
+def load_checksums(repoid, wanted=None):
+    """{(name, epoch, ver, rel, arch): (sha256, rpm_basename, packages_dir)}
+
+    `wanted` (a set of keys) lets us stop reading once all are found."""
     result = {}
     for d in repo_dirs(repoid):
         for primary in glob.glob(os.path.join(d, "repodata", "*primary.xml*")):
-            with open_metadata(primary) as f:
-                for _ev, el in ET.iterparse(f):
-                    if el.tag != "{%s}package" % NS["c"]:
-                        continue
-                    ver = el.find("c:version", NS)
-                    csum = el.find("c:checksum", NS)
-                    loc = el.find("c:location", NS)
-                    if ver is not None and csum is not None and loc is not None \
-                            and csum.get("type") == "sha256":
-                        key = (el.findtext("c:name", namespaces=NS),
-                               ver.get("epoch", "0"), ver.get("ver"), ver.get("rel"),
-                               el.findtext("c:arch", namespaces=NS))
-                        result[key] = (csum.text.strip(),
-                                       os.path.basename(loc.get("href")),
-                                       os.path.join(d, "packages"))
-                    el.clear()
+            try:
+                f = open_metadata(primary)
+                if f is None:
+                    continue
+                with f:
+                    for _ev, el in ET.iterparse(f):
+                        if el.tag != "{%s}package" % NS["c"]:
+                            continue
+                        ver = el.find("c:version", NS)
+                        csum = el.find("c:checksum", NS)
+                        loc = el.find("c:location", NS)
+                        if ver is not None and csum is not None and loc is not None \
+                                and csum.get("type") == "sha256":
+                            key = (el.findtext("c:name", namespaces=NS),
+                                   ver.get("epoch", "0"), ver.get("ver"), ver.get("rel"),
+                                   el.findtext("c:arch", namespaces=NS))
+                            result[key] = (csum.text.strip(),
+                                           os.path.basename(loc.get("href")),
+                                           os.path.join(d, "packages"))
+                        el.clear()
+                        if wanted and wanted <= result.keys():
+                            return result
+            except (OSError, RuntimeError, subprocess.CalledProcessError,
+                    ET.ParseError) as e:
+                print(f"  (skipping {os.path.basename(primary)}: {e})", file=sys.stderr)
     return result
 
 
@@ -164,7 +203,8 @@ def main():
 
     checksums = {}
     for repoid in {u[5] for u in upgrades}:
-        checksums.update(load_checksums(repoid))
+        wanted = {u[:5] for u in upgrades if u[5] == repoid}
+        checksums.update(load_checksums(repoid, wanted))
 
     print(f"Searching for PkgHive nodes ({args.timeout:.0f}s)...")
     nodes = discover(timeout=args.timeout) if pkghive_config.get("sharing", "use_peers") else []
