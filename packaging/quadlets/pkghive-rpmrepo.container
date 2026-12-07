@@ -1,0 +1,14 @@
+[Unit]
+Description=PkgHive private RPM repository (nginx, LAN only)
+
+[Container]
+Image=docker.io/library/nginx:stable-alpine
+ContainerName=pkghive-rpmrepo
+Volume=pkghive-repo:/usr/share/nginx/html:ro
+PublishPort=8090:80
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

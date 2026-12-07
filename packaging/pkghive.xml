@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <short>PkgHive</short>
+  <description>PkgHive node: lets other machines on the LAN download cached RPMs from this one. Discovery uses mDNS (enable the "mdns" service too).</description>
+  <port protocol="tcp" port="5000"/>
+</service>

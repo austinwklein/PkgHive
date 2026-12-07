@@ -38,7 +38,12 @@ def load(names=None):
     plugins = []
     for name in enabled_names() if names is None else names:
         if name == "vault":
-            import pkghive_vault
+            try:
+                import pkghive_vault
+            except ImportError:
+                print("[plugins] vault is enabled but not installed "
+                      "(dnf install pkghive-plugin-vault), skipping", flush=True)
+                continue
             plugins.append(pkghive_vault.VaultPlugin())
         else:
             print(f"[plugins] unknown plugin '{name}', skipping", flush=True)

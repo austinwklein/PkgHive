@@ -1,0 +1,9 @@
+# RPM builder for PkgHive. Build from the repo root:
+#   quadrunner: Images -> Build from a Containerfile -> Git, Containerfile packaging/builder/Containerfile
+FROM registry.fedoraproject.org/fedora:45
+RUN dnf install -y rpm-build rpm-sign rpmdevtools createrepo_c gnupg2 git-core openssl \
+        systemd-rpm-macros elixir erlang gcc make tar gzip findutils \
+ && dnf clean all
+COPY packaging/builder/build-repo.sh /usr/local/bin/build-repo
+RUN chmod 0755 /usr/local/bin/build-repo
+ENTRYPOINT ["/usr/local/bin/build-repo"]

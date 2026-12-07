@@ -1,0 +1,17 @@
+[Unit]
+Description=Build PkgHive RPMs from git, sign them and publish to the repository
+After=network-online.target
+
+[Container]
+Image=registry.quadrunner-dev.ajklein/pkghive-rpmbuild:dev
+ContainerName=pkghive-rpmbuild
+Volume=pkghive-repo:/repo
+Volume=pkghive-gpg:/gpg
+Environment=BRANCH=hive-prototype
+Environment=BASEURL=http://quadrunner-dev.ajklein:8090
+
+[Service]
+# Run to completion, then stop. Start it again from the GUI for a new build.
+Type=oneshot
+RemainAfterExit=no
+TimeoutStartSec=3600

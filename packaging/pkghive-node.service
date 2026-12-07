@@ -1,0 +1,19 @@
+[Unit]
+Description=PkgHive node (share cached RPMs on the LAN)
+Documentation=https://github.com/austinwklein/PkgHive
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/pkghive serve
+Restart=on-failure
+RestartSec=5
+# Needs root: reads dnf's package cache and writes /var/lib/pkghive
+StateDirectory=pkghive
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

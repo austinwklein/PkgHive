@@ -1,30 +1,23 @@
 #!/usr/bin/env bash
-# Place this script in /usr/local/bin/pkghive and make executable (chmod +x)
-# Usage:
-#   pkghive serve
-#   pkghive search
+# Usage: pkghive <serve|search|upgrade|settings|prune>
+# Installed by the RPM to /usr/bin/pkghive (modules in /usr/share/pkghive).
+# From a git checkout, run it in place (modules live next to it).
 
+if [ -n "$PKGHIVE_SRC" ]; then
+    SRC_DIR="$PKGHIVE_SRC"
+elif [ -d /usr/share/pkghive ]; then
+    SRC_DIR=/usr/share/pkghive
+else
+    SRC_DIR="$(dirname "$(realpath "$0")")"
+fi
 PYTHON_CMD="python3"
-SRC_DIR="$(dirname "$(realpath "$0")")/../src"
 
-# ------------------ commands ------------------
 case "$1" in
-serve)
-    # Run Python server directly in the foreground
-    exec $PYTHON_CMD "$SRC_DIR/pkghive_node_server.py" "${@:2}"
-    ;;
-search)
-    exec $PYTHON_CMD "$SRC_DIR/pkghive_node_search.py" "${@:2}"
-    ;;
-upgrade)
-    exec $PYTHON_CMD "$SRC_DIR/pkghive_upgrade.py" "${@:2}"
-    ;;
-settings)
-    exec $PYTHON_CMD "$SRC_DIR/pkghive_tui.py" "${@:2}"
-    ;;
-prune)
-    exec $PYTHON_CMD "$SRC_DIR/pkghive_prune.py" "${@:2}"
-    ;;
+serve)    exec $PYTHON_CMD "$SRC_DIR/pkghive_node_server.py" "${@:2}" ;;
+search)   exec $PYTHON_CMD "$SRC_DIR/pkghive_node_search.py" "${@:2}" ;;
+upgrade)  exec $PYTHON_CMD "$SRC_DIR/pkghive_upgrade.py" "${@:2}" ;;
+settings) exec $PYTHON_CMD "$SRC_DIR/pkghive_tui.py" "${@:2}" ;;
+prune)    exec $PYTHON_CMD "$SRC_DIR/pkghive_prune.py" "${@:2}" ;;
 *)
     echo "Usage: pkghive <serve|search|upgrade|settings|prune>"
     exit 1

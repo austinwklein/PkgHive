@@ -1,0 +1,9 @@
+# PkgHive settings. Edit here, or run `pkghive settings`. Restart pkghive-node to apply
+# changes to the port; most other settings are re-read automatically.
+[storage]
+max_versions = 3
+max_cache_gb = 20.0
+
+[sharing]
+serve = true
+use_peers = true

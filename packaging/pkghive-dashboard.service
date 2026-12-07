@@ -1,0 +1,25 @@
+[Unit]
+Description=PkgHive dashboard (web UI)
+Documentation=https://github.com/austinwklein/PkgHive
+After=network-online.target pkghive-node.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+EnvironmentFile=/etc/pkghive/dashboard.env
+Environment=PHX_SERVER=true
+Environment=RELEASE_DISTRIBUTION=none
+Environment=RELEASE_TMP=/run/pkghive-dashboard
+Environment=HOME=/run/pkghive-dashboard
+RuntimeDirectory=pkghive-dashboard
+ExecStart=@LIBDIR@/pkghive-dashboard/bin/pkghive_dashboard start
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
