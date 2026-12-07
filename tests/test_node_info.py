@@ -7,7 +7,10 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 import pkghive_node_info as ni  # noqa: E402
-from pkghive_node_search import decode_props  # noqa: E402
+try:
+    from pkghive_node_search import decode_props  # noqa: E402
+except ImportError:  # zeroconf not installed on this machine
+    decode_props = None
 
 
 class NodeId(unittest.TestCase):
@@ -77,6 +80,7 @@ class Rpm(unittest.TestCase):
         self.assertEqual(items[0]["name"], "htop")
 
 
+@unittest.skipIf(decode_props is None, "zeroconf not installed")
 class Mdns(unittest.TestCase):
     def test_all_digit_id_stays_a_string_and_tags_decode(self):
         props = decode_props({b"id": b"1" * 32, b"tags": b'{"os":"fedora"}',
