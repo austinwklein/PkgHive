@@ -35,9 +35,9 @@ defmodule PkgHiveDashboardWeb.NetworkLive do
   def handle_event("ping", _, socket) do
     n = selected(socket.assigns)
     msg = cond do
-      not n.on -> "#{View.short_name(n.name)} is offline"
-      n.role == :self -> "#{View.short_name(n.name)} is the node this dashboard talks to"
-      true -> "#{View.short_name(n.name)} answered in #{n.ms} ms"
+      not n.on -> "#{View.label(n)} is offline"
+      n.role == :self -> "#{View.label(n)} is the node this dashboard talks to"
+      true -> "#{View.label(n)} answered in #{n.ms} ms"
     end
     {:noreply, Toast.push(socket, msg, if(n.on, do: :ok, else: :error))}
   end
@@ -53,10 +53,10 @@ defmodule PkgHiveDashboardWeb.NetworkLive do
       for n <- snap.nodes, n.role != :self, reduce: [] do
         acc ->
           case {Map.get(old, n.id), n.on} do
-            {nil, true} -> [entry("#{View.short_name(n.name)} joined", true) | acc]
-            {nil, false} -> [entry("#{View.short_name(n.name)} announced but is not answering", false) | acc]
-            {true, false} -> [entry("#{View.short_name(n.name)} went offline", false) | acc]
-            {false, true} -> [entry("#{View.short_name(n.name)} is back online", true) | acc]
+            {nil, true} -> [entry("#{View.label(n)} joined", true) | acc]
+            {nil, false} -> [entry("#{View.label(n)} announced but is not answering", false) | acc]
+            {true, false} -> [entry("#{View.label(n)} went offline", false) | acc]
+            {false, true} -> [entry("#{View.label(n)} is back online", true) | acc]
             _ -> acc
           end
       end
@@ -113,7 +113,8 @@ defmodule PkgHiveDashboardWeb.NetworkLive do
           <div class="map-h"><div><span class="eyebrow">Topology</span><div style="font-weight:800;font-size:20px;margin-top:4px">{@total} node{if @total != 1, do: "s"} · {@online} online</div></div>
             <div :if={@demo?} style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="eyebrow">Demo nodes</span>
               <div class="seg"><button :for={v <- [0, 2, 6, 12, 24, 48]} class={v == @n && "on"} phx-click="demo" phx-value-n={v}>{v}</button></div></div></div>
-          <svg id="map" class={@dense && "dense"} viewBox="0 0 820 600" role="img" aria-label="Network topology">
+          <div class="hint">Swipe sideways to see the whole map. Tap a node for details.</div>
+          <div class="mapwrap"><svg id="map" class={@dense && "dense"} viewBox="0 0 820 600" role="img" aria-label="Network topology">
             <g :if={@n == 0}>
               <circle cx="410" cy="300" r="170" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 8"><animate attributeName="r" values="120;190;120" dur="4s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values="1;.2;1" dur="4s" repeatCount="indefinite"/></circle>
               <text class="empty" x="410" y="450" text-anchor="middle">Listening for _pkghive._tcp nodes…</text>
@@ -127,7 +128,7 @@ defmodule PkgHiveDashboardWeb.NetworkLive do
               <polygon class="halo" points={Mock.hex_points(@r + 9)} fill="none" style="stroke:var(--accent)" stroke-width="3"/>
               <g class="hx"><polygon points={Mock.hex_points(@r)} style={if n.role == :archive and n.on, do: "stroke:var(--accent);stroke-width:3.5;fill:var(--hero2)", else: "fill:" <> fill(n)}/>
                 <text y={Mock.f(@r * 0.13)} text-anchor="middle" fill="#fff" font-weight="800" font-size={Mock.f(max(11, @r * 0.34))}>{View.initials(n)}</text></g>
-              <text class="lbl" y={@r + 18} text-anchor="middle" font-size="13">{View.short_name(n.name)}</text>
+              <text class="lbl" y={@r + 18} text-anchor="middle" font-size="13">{View.label(n)}</text>
               <text class="sublbl" y={@r + 33} text-anchor="middle" font-size="11">{if n.on, do: "#{View.bytes(n.bytes)}", else: "offline"}</text>
             </g>
             <g :if={@over > 0} class="node" transform={"translate(#{Mock.f(@more.x)} #{Mock.f(@more.y)})"} phx-click="select" phx-value-i="more">
@@ -140,16 +141,16 @@ defmodule PkgHiveDashboardWeb.NetworkLive do
               <polygon class="halo" points={Mock.hex_points(@cr + 9)} fill="none" style="stroke:var(--accent)" stroke-width="3"/>
               <g class="hx"><polygon points={Mock.hex_points(@cr)} style="fill:var(--accent)"/>
                 <text y={Mock.f(@cr * 0.13)} text-anchor="middle" style="fill:var(--on-accent)" font-weight="800" font-size={Mock.f(max(11, @cr * 0.34))}>{View.initials(@me)}</text></g>
-              <text class="lbl" y={@cr + 18} text-anchor="middle" font-size="13">{View.short_name(@me.name)}</text>
+              <text class="lbl" y={@cr + 18} text-anchor="middle" font-size="13">{View.label(@me)}</text>
               <text class="sublbl" y={@cr + 33} text-anchor="middle" font-size="11">{View.bytes(@me.bytes)} · core</text>
             </g>
-          </svg>
+          </svg></div>
           <div class="legend"><span><i style="background:var(--accent)"></i>Core (dashboard reads this node)</span><span><i style="background:var(--hero2);outline:2px solid var(--accent)"></i>Archive (vault)</span><span><i style="background:hsl(calc(var(--h) + 190) 38% 40%)"></i>Peer</span><span><i style="background:var(--muted);opacity:.4"></i>Offline</span></div>
         </div>
         <div class="grid" style="align-content:start">
           <div class="card" :if={@sel_node}>
             <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="ico" style="background:var(--hero2);color:#fff;width:52px;height:52px;border-radius:18px">{View.initials(@sel_node)}</div>
-              <div><div style="font-weight:800;font-size:19px">{View.short_name(@sel_node.name)} <span :if={@sel_node.role == :archive or @sel_node.vault?} class="chip a">archive</span><span :if={@sel_node.role == :self} class="chip b">core</span></div><div class="mono">{@sel_node.ip}:{@sel_node.port}</div></div>
+              <div><div style="font-weight:800;font-size:19px">{View.label(@sel_node)} <span :if={@sel_node.role == :archive or @sel_node.vault?} class="chip a">archive</span><span :if={@sel_node.role == :self} class="chip b">core</span></div><div class="mono">{@sel_node.ip}:{@sel_node.port}</div></div>
               <span class={["chip", if(@sel_node.on, do: "g", else: "r")]} style="margin-left:auto">{if @sel_node.on, do: "online", else: "offline"}</span></div>
             <div class="grid" style="grid-template-columns:1fr 1fr;margin:22px 0;gap:14px">
               <div><div class="eyebrow">Cache</div><div style="font-weight:800;font-size:24px;margin-top:4px">{View.bytes(@sel_node.bytes)}</div></div>

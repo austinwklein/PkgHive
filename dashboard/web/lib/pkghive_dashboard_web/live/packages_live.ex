@@ -40,7 +40,7 @@ defmodule PkgHiveDashboardWeb.PackagesLive do
       </div>
 
       <div :if={@view == :matrix} class="card" style="overflow-x:auto"><h3>Version matrix <small>✓ = node holds the newest build exactly (same SHA‑256)</small></h3>
-        <table><tr><th>Package</th><th :for={n <- @m.nodes}>{View.short_name(n.name)}{if n.vault?, do: " ▤"}</th><th style="text-align:right">Size</th></tr>
+        <table><tr><th>Package</th><th :for={n <- @m.nodes}>{View.label(n)}{if n.vault?, do: " ▤"}</th><th style="text-align:right">Size</th></tr>
           <tr :for={p <- @m.rows}>
             <td><div style="font-weight:700">{p.name}</div><div class="mono">{p.ver} · {p.hash}</div><span :if={p.dist != ""} class="ntag rel">{View.dist_label(p.dist)}</span><span class="ntag">{p.repo}</span><span class="ntag">{p.arch}</span></td>
             <td :for={c <- p.cells}><.cell c={c} /></td>
@@ -54,7 +54,7 @@ defmodule PkgHiveDashboardWeb.PackagesLive do
         <div :for={p <- @m.rows} class="card"><h3>{p.name} <small>{p.size}</small></h3>
           <div class="mono">{p.ver}</div><div class="mono" style="margin-bottom:8px">{p.hash}</div>
           <div><span :if={p.dist != ""} class="ntag rel">{View.dist_label(p.dist)}</span><span class="ntag">{p.repo}</span><span class="ntag">{p.arch}</span></div>
-          <div class="list" style="margin-top:14px"><div :for={{n, c} <- Enum.zip(@m.nodes, p.cells)} class="it" style="padding:9px 0"><div class="t" style="font-size:13.5px">{View.short_name(n.name)}</div><div class="r"><.cell c={c} /></div></div></div>
+          <div class="list" style="margin-top:14px"><div :for={{n, c} <- Enum.zip(@m.nodes, p.cells)} class="it" style="padding:9px 0"><div class="t" style="font-size:13.5px">{View.label(n)}</div><div class="r"><.cell c={c} /></div></div></div>
         </div>
         <div :if={@m.rows == []} class="card"><div class="note">Nothing matches these filters.</div></div>
       </div>

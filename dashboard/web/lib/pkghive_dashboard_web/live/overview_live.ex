@@ -89,11 +89,11 @@ defmodule PkgHiveDashboardWeb.OverviewLive do
           <div class="push"><button class="pill" phx-click="fetch">Fetch from peers</button></div></div>
         <div class="card"><h3>Cache storage <small>{@me.name}</small></h3>
           <div style="display:flex;align-items:center;gap:22px">
-            <svg class="ring" viewBox="0 0 120 120" width="120"><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--track)" stroke-width="14"/><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--accent)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset={314 - 314 * @cache_pct / 100} transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-weight="800" font-size="24">{@cache_pct}%</text></svg>
+            <svg class="ring" viewBox="0 0 120 120" width="120"><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--track)" stroke-width="14"/><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--accent)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset={314 - 314 * @cache_pct / 100} transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-weight="800" font-size="24">{if @cache_pct == 0 and @me.bytes > 0, do: "<1", else: @cache_pct}%</text></svg>
             <div><div style="font-weight:800;font-size:22px">{View.bytes(@me.bytes)}</div><div style="color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5">of {View.bytes(@me.cap_bytes)} limit<br />{@me.rpms} RPM{if @me.rpms != 1, do: "s"}{if @me.versions, do: " · #{@me.versions} versions each"}</div></div></div>
           <div class="push"><button class="pill ghost" phx-click="prune">Prune now</button></div></div>
         <div class="card"><h3>Top donors <small>all time</small></h3><div class="list">
-          <div :for={d <- @donors} class="it"><div class="ico" style="background:var(--soft);color:var(--accent-text)">{View.initials(d.node)}</div><div><div class="t">{View.short_name(d.node.name)} <span :if={d.node.role == :archive} class="chip a">archive</span></div><div class="s">{d.files} file{if d.files != 1, do: "s"} served</div></div><div class="r">{View.bytes(d.bytes)}</div></div>
+          <div :for={d <- @donors} class="it"><div class="ico" style="background:var(--soft);color:var(--accent-text)">{View.initials(d.node)}</div><div><div class="t">{View.label(d.node)} <span :if={d.node.role == :archive} class="chip a">archive</span></div><div class="s">{d.files} file{if d.files != 1, do: "s"} served</div></div><div class="r">{View.bytes(d.bytes)}</div></div>
           <div :if={@donors == []} class="note">Nothing served yet. Once a node downloads from another, it shows up here.</div></div></div>
       </div>
 

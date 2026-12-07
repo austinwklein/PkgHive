@@ -19,7 +19,7 @@ defmodule PkgHiveDashboardWeb.VaultLive do
       <div :if={@v}>
         <div class="grid cols-hero">
           <div class="hero" style="display:flex;flex-direction:column;gap:6px">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span class="eyebrow">{View.short_name(@v.name)} · archive node</span><span class={["chip", !(@v.node && @v.node.on) && "r"]}>{if @v.node && @v.node.on, do: "● Contributing", else: "● Offline"}</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span class="eyebrow">{if @v.node, do: View.label(@v.node), else: View.short_name(@v.name)} · archive node</span><span class={["chip", !(@v.node && @v.node.on) && "r"]}>{if @v.node && @v.node.on, do: "● Contributing", else: "● Offline"}</span></div>
             <div class="big" style="margin:16px 0 4px">{View.gb(@v.used)}<small>GB of {View.bytes(@v.limit)}</small></div>
             <div style="opacity:.78;font-size:15px;max-width:460px">{@v.rpms} RPM{if @v.rpms != 1, do: "s"} across {length(@v.releases)} release{if length(@v.releases) != 1, do: "s"}, keeping up to <b>{@v.versions} versions</b> back per package.</div>
             <div style="margin-top:auto;padding-top:26px"><div style="display:flex;height:14px;border-radius:99px;overflow:hidden;gap:3px">

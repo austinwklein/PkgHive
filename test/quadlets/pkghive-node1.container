@@ -9,6 +9,7 @@ ContainerName=pkghive-node1
 HostName=node1
 Network=hive.network
 Volume=/home/quadrunner/opt/pkghive:/opt/pkghive:ro,z
+Volume=pkghive-node1-state:/var/lib/pkghive
 Environment=WARM=1
 Exec=/opt/pkghive/test/node-entry.sh
 PublishPort=5001:5000

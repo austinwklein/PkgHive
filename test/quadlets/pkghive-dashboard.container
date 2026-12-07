@@ -1,5 +1,7 @@
 [Unit]
-Description=PkgHive dashboard (Phoenix LiveView, mock data for now)
+Description=PkgHive dashboard (Phoenix LiveView, reads the hive from node 1)
+After=pkghive-node1.service
+Wants=pkghive-node1.service
 
 [Container]
 Image=docker.io/library/elixir:1.20-otp-28
@@ -8,6 +10,8 @@ Network=hive.network
 Volume=/home/quadrunner/opt/pkghive/dashboard/web:/app:z
 WorkingDir=/app
 Environment=MIX_ENV=dev
+Environment=PKGHIVE_CORE_URL=http://pkghive-node1:5000
+Environment=PKGHIVE_HIVE_NAME=TestHive
 Exec=sh -c "mix local.hex --force && mix local.rebar --force && mix deps.get && mix phx.server"
 PublishPort=4000:4000
 

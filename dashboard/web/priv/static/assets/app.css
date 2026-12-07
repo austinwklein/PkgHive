@@ -26,3 +26,21 @@ button.pill,button.chip,.seg button,button.range{font-family:inherit}
 
 /* LiveView wraps each page in a div; make it layout-transparent so rail + main stay side by side */
 [data-phx-main]{display:contents}
+
+/* status bits added when the pages started reading real data */
+.live.off .dot{background:#e8a33d;animation:none}
+.banner{background:var(--warn-bg);color:var(--warn-fg);border-radius:16px;padding:12px 18px;font-size:13.5px;font-weight:600;margin:-8px 0 20px}
+.mapwrap{width:100%}
+@media (max-width:640px){
+
+  .mapwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #map{min-width:560px;max-height:none}
+  .map-h{padding:18px 18px 0}.legend{padding:0 18px 18px;gap:12px}
+  .map .hint{display:block}
+}
+.map .hint{display:none;padding:6px 18px 0;font-size:12px;color:var(--muted)}
+.grid>*{min-width:0}
+@media (max-width:640px){
+  .map{overflow:hidden}
+  .avatar{display:none}
+}

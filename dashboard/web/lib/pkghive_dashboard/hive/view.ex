@@ -47,14 +47,15 @@ defmodule PkgHiveDashboard.Hive.View do
   def dist_name(other), do: other
 
   def initials(%{role: :archive}), do: "▤"
-  def initials(%{name: name}) do
-    name
-    |> String.replace(~r/^pkghive-/, "")
-    |> String.slice(0, 2)
-    |> String.upcase()
+  def initials(n) do
+    n |> label() |> String.slice(0, 2) |> String.upcase()
   end
 
   def short_name(name), do: String.replace(name || "", ~r/^pkghive-/, "")
+
+  @doc "Friendly node name: its hostname when known, else the mDNS name without the prefix"
+  def label(%{host: host}) when is_binary(host) and host != "", do: host
+  def label(n), do: short_name(n.name)
 
   def online(nodes), do: Enum.count(nodes, & &1.on)
   def self_node(snap), do: Enum.find(snap.nodes, &(&1.role == :self)) || hd(snap.nodes)
@@ -209,7 +210,7 @@ defmodule PkgHiveDashboard.Hive.View do
 
   defp row(name, arch, entries, ncols, upgradable) do
     items = entries |> Enum.map(&elem(&1, 1)) |> Enum.uniq_by(& &1["sha256"])
-    newest = Enum.max(items, &(cmp_item(&1, &2) != :gt))
+    newest = Enum.max(items, &(cmp_item(&1, &2) == :gt))
     nvr = fn i -> "#{i["version"]}-#{i["release"]}" end
 
     cells =

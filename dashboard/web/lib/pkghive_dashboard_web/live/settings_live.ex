@@ -87,7 +87,7 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
     {:noreply,
      socket
      |> assign(saved: socket.assigns.s, toml: View.to_toml(socket.assigns.s))
-     |> Toast.push("Config generated for #{View.short_name(me.name)} · copy it to #{path}")}
+     |> Toast.push("Config generated for #{View.label(me)} · copy it to #{path}")}
   end
 
   def handle_event("reset", _, socket) do
