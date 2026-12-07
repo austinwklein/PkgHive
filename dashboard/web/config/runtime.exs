@@ -52,11 +52,14 @@ if config_env() == :prod do
       """
 
   host = System.get_env("PHX_HOST") || "example.com"
+  port = System.get_env("PORT", "4000")
 
   config :pkghive_dashboard, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
   config :pkghive_dashboard, PkgHiveDashboardWeb.Endpoint,
-    url: [host: host, port: 443, scheme: "https"],
+    url: [host: host, port: String.to_integer(System.get_env("PHX_URL_PORT", port)), scheme: System.get_env("PHX_SCHEME", "http")],
+    # Accept the websocket from whatever host the browser used (direct IP, DNS name or reverse proxy)
+    check_origin: :conn,
     http: [
       # Enable IPv6 and bind on all interfaces.
       # Set it to  {0, 0, 0, 0, 0, 0, 0, 1} for local network only access.
