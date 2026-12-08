@@ -16,7 +16,7 @@ Volume=pkghive-node1-state:/node1:ro
 Environment=PKGHIVE_CORE_CERT=/node1/tls/cert.pem
 Environment=PKGHIVE_CORE_TOKEN_FILE=/node1/control-token
 Environment=PKGHIVE_HIVE_NAME=TestHive
-Exec=sh -c "until [ -s /node1/tls/cert.pem ] && [ -s /node1/control-token ]; do sleep 3; done; mix local.hex --force && mix local.rebar --force && mix deps.get && mix phx.server"
+Exec=sh -c "until [ -s /node1/tls/cert.pem ] && [ -s /node1/control-token ]; do echo waiting for node 1 to create its TLS certificate and control token in the node1 state volume; sleep 10; done; mix local.hex --force && mix local.rebar --force && mix deps.get && mix phx.server"
 PublishPort=4000:4000
 
 [Service]
