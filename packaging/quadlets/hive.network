@@ -1,0 +1,2 @@
+[Network]
+# One shared network so the nodes can find each other over mDNS (multicast).
