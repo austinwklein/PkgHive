@@ -13,7 +13,7 @@ Packages (one spec, `packaging/pkghive.spec`):
 
 The private repository is an nginx container plus a one-shot builder, imported in one step:
 
-1. **Quadlets:** Import quadlets → Git, address `https://github.com/austinwklein/PkgHive.git`, branch `hive-prototype`,
+1. **Quadlets:** Import quadlets → Git, address `https://github.com/austinwklein/PkgHive.git`, branch `main`,
    folder `packaging/quadlets`, clone also to `/home/quadrunner/opt/pkghive`. Apply. (Needs Podman 5.2 or newer: the
    builder image is built by `pkghive-rpmbuild.build`, no registry or manual image step.)
 2. **Build:** start `pkghive-rpmrepo`, then `pkghive-rpmbuild`. The image is built on the first start; it then clones the

@@ -4,5 +4,5 @@ Description=Build the PkgHive test client image (Fedora with the private repo co
 [Build]
 ImageTag=localhost/pkghive-client:dev
 # Built straight from GitHub: no checkout needed on this machine
-SetWorkingDirectory=https://github.com/austinwklein/PkgHive.git#hive-prototype
+SetWorkingDirectory=https://github.com/austinwklein/PkgHive.git#main
 File=packaging/client/Containerfile

@@ -7,7 +7,7 @@ Image=pkghive-rpmbuild.build
 ContainerName=pkghive-rpmbuild
 Volume=pkghive-repo.volume:/repo
 Volume=pkghive-gpg.volume:/gpg
-Environment=BRANCH=hive-prototype
+Environment=BRANCH=main
 Environment=BASEURL=http://quadrunner-dev.ajklein:8090
 # Build on start, say how it went, then stay up so the log can be read. Restart this unit to build again.
 Entrypoint=/bin/bash

@@ -4,5 +4,5 @@ Description=Build the PkgHive RPM builder image
 [Build]
 ImageTag=localhost/pkghive-rpmbuild:dev
 # Built straight from GitHub: no checkout needed on this machine
-SetWorkingDirectory=https://github.com/austinwklein/PkgHive.git#hive-prototype
+SetWorkingDirectory=https://github.com/austinwklein/PkgHive.git#main
 File=packaging/builder/Containerfile

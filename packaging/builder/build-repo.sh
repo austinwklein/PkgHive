@@ -7,7 +7,7 @@ set -euo pipefail
 umask 022
 
 REPO_URL=${REPO_URL:-https://github.com/austinwklein/PkgHive.git}
-BRANCH=${BRANCH:-hive-prototype}
+BRANCH=${BRANCH:-main}
 KEY_NAME=${KEY_NAME:-PkgHive Repo}
 KEY_EMAIL=${KEY_EMAIL:-pkghive@localhost}
 BASEURL=${BASEURL:-http://quadrunner-dev.ajklein:8090}

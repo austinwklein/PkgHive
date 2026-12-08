@@ -10,7 +10,7 @@ and mounted into the containers at `/opt/pkghive`.
 2. **Trust:** Reverse proxy → trusting quadrunner's certificate authority → install for Podman (no root) and check
    that the registry shows as trusted.
 3. **Image:** Images → Build from a Containerfile → Git:
-   address `https://github.com/austinwklein/PkgHive.git`, branch `hive-prototype`, Containerfile `test/Containerfile`,
+   address `https://github.com/austinwklein/PkgHive.git`, branch `main`, Containerfile `test/Containerfile`,
    name `pkghive-node`, tag `dev`, push to the registry when done.
 4. **Hive:** Import quadlets → Git: same address and branch, folder `test/quadlets`, also clone to
    `/home/quadrunner/opt/pkghive`. Untick `pkghive-registry.container` (you already created it in step 1). Apply.
