@@ -70,6 +70,32 @@ defmodule PkgHiveDashboard.Hive.View do
 
   def hue_offset(name), do: Enum.at([140, 190, 250, 300, 100, 330], :erlang.phash2(name, 6))
 
+  @doc """
+  One line about a job the node ran (upgrade, prune, ...): nil if it never ran, otherwise what it is doing or how it ended.
+  """
+  def job_line(nil, _name, _now), do: nil
+  def job_line(jobs, name, now) when is_map(jobs) do
+    case jobs[name] do
+      nil -> nil
+      %{"state" => "running"} -> {:running, "Running…"}
+      %{"state" => "failed"} = j -> {:error, "Failed: #{j["error"]}"}
+      %{"state" => "done"} = j -> {job_ok(name, j["result"]), done_text(name, j["result"]) <> " · " <> ago(j["finished"] || j["at"], now)}
+      _ -> nil
+    end
+  end
+  def job_line(_, _, _), do: nil
+
+  defp job_ok(_, %{"error" => e}) when is_binary(e) and e != "", do: :warn
+  defp job_ok(_, _), do: :ok
+
+  defp done_text(_, %{"error" => e}) when is_binary(e) and e != "", do: e
+  defp done_text(n, %{"peer" => p, "cached" => c, "mirror" => m, "failed" => f}) when n in ["upgrade", "warm"] do
+    "#{p} fetched from peers, #{c} already cached, #{m} from the mirror, #{f} failed"
+  end
+  defp done_text("prune", %{"files" => r} = res) when is_integer(r), do: "removed #{r} file#{if r != 1, do: "s"}, freed #{bytes(res["bytes"] || 0)}"
+  defp done_text("prune", res) when is_map(res), do: "done"
+  defp done_text(_, _), do: "done"
+
   # ---------- overview ----------
   @ranges %{w1: {7, "7 days"}, m1: {30, "30 days"}, m3: {90, "90 days"}, all: {nil, "all time"}}
 

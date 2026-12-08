@@ -12,10 +12,10 @@ defmodule PkgHiveDashboardWeb.OverviewLive do
     do: {:noreply, assign(socket, :range, String.to_existing_atom(r))}
 
   def handle_event("fetch", _, socket),
-    do: {:noreply, run(socket, "upgrade", "Fetching pending upgrades from peers…", "Run `pkghive upgrade` on the node, then `dnf upgrade`. Control from the dashboard is not set up (see PKGHIVE_CORE_CERT and the token).")}
+    do: {:noreply, run(socket, "upgrade", "Started: fetching pending upgrades from peers. The result appears under the button.", "Run `pkghive upgrade` on the node, then `dnf upgrade`. Control from the dashboard is not set up (see PKGHIVE_CORE_CERT and the token).")}
 
   def handle_event("prune", _, socket),
-    do: {:noreply, run(socket, "prune", "Pruning the cache…", "Run `pkghive prune` on the node. Control from the dashboard is not set up.")}
+    do: {:noreply, run(socket, "prune", "Started: pruning the cache. The result appears under the button.", "Run `pkghive prune` on the node. Control from the dashboard is not set up.")}
 
   def handle_event(_, _, socket), do: {:noreply, socket}
 
@@ -34,6 +34,17 @@ defmodule PkgHiveDashboardWeb.OverviewLive do
       Toast.push(socket, fallback)
     end
   end
+
+  attr :line, :any, default: nil
+  defp job_note(assigns) do
+    ~H"""
+    <div :if={@line} class="note" style={"margin-top:12px;" <> job_style(elem(@line, 0))}>{elem(@line, 1)}</div>
+    """
+  end
+
+  defp job_style(:error), do: "border-color:var(--bad-fg)"
+  defp job_style(:warn), do: "border-color:var(--warn-fg)"
+  defp job_style(_), do: ""
 
   defp greeting do
     case Time.utc_now().hour do
@@ -102,11 +113,13 @@ defmodule PkgHiveDashboardWeb.OverviewLive do
           </div>
           <div :if={@up.warnings != []} class="note" style="margin-top:12px;border-color:var(--warn-fg)"><b>Checksums unavailable:</b> {Enum.join(@up.warnings, "; ")}. Packages fall back to the mirror until this is fixed on the node.</div>
           <div :if={@up.state != "ready"} class="note">{if @up.state == "pending", do: "Asking dnf on the node… the first answer takes a minute after it starts.", else: "The node could not list upgrades (is dnf available there?)."}</div>
+          <.job_note line={View.job_line(@me.jobs, "upgrade", @now)} />
           <div class="push"><button class="pill" phx-click="fetch">Fetch from peers</button></div></div>
         <div class="card"><h3>Cache storage <small>{View.label(@me)}</small></h3>
           <div style="display:flex;align-items:center;gap:22px">
             <svg class="ring" viewBox="0 0 120 120" width="120"><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--track)" stroke-width="14"/><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--accent)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset={314 - 314 * @cache_pct / 100} transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-weight="800" font-size="24">{if @cache_pct == 0 and @me.bytes > 0, do: "<1", else: @cache_pct}%</text></svg>
             <div><div style="font-weight:800;font-size:22px">{View.bytes(@me.bytes)}</div><div style="color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5">of {View.bytes(@me.cap_bytes)} limit<br />{@me.rpms} RPM{if @me.rpms != 1, do: "s"}{if @me.versions, do: " · #{@me.versions} versions each"}</div></div></div>
+          <.job_note line={View.job_line(@me.jobs, "prune", @now)} />
           <div class="push"><button class="pill ghost" phx-click="prune">Prune now</button></div></div>
         <div class="card"><h3>Top donors <small>all time</small></h3><div class="list">
           <div :for={d <- @donors} class="it"><div class="ico" style="background:var(--soft);color:var(--accent-text)">{View.initials(d.node)}</div><div><div class="t">{View.label(d.node)} <span :if={d.node.role == :archive} class="chip a">archive</span></div><div class="s">{d.files} file{if d.files != 1, do: "s"} served</div></div><div class="r">{View.bytes(d.bytes)}</div></div>

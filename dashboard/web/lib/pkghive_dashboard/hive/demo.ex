@@ -52,6 +52,7 @@ defmodule PkgHiveDashboard.Hive.Demo do
       tags: %{"os" => "fedora", "release" => hd(rel) |> String.trim_leading("F"), "arch" => "x86_64"},
       plugins: if(vault?, do: ["core", "vault"], else: ["core"]),
       plugin_status: %{},
+      jobs: %{},
       role: role,
       vault?: vault?,
       on: true,
