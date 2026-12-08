@@ -115,7 +115,7 @@ def run_once(nodes, cfg=None):
             summary["cached"] += 1
         elif r["state"] == "peer":
             url = f"{r['donor']}/blob/{r['sha256']}"
-            res = pkghive_upgrade.download_verified(url, r["sha256"], r["_dir"], r["_file"])
+            res = pkghive_upgrade.download_verified(url, r["sha256"], r["_dir"], r["_file"], r.get("_fp"))
             if res == "ok":
                 size = os.path.getsize(os.path.join(r["_dir"], r["_file"]))
                 summary["peer"] += 1

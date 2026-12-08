@@ -29,7 +29,7 @@ import subprocess
 import tempfile
 import threading
 import time
-import urllib.request
+import pkghive_tls
 
 import pkghive_cache
 import pkghive_config
@@ -204,7 +204,7 @@ class VaultPlugin:
             return False
         return True
 
-    def _fetch(self, url, sha, claimed_size, mode):
+    def _fetch(self, url, sha, claimed_size, mode, fp=None):
         """Download to a temp file, verify hash (+ signature), return its path or None."""
         tmpdir = os.path.join(self.store, ".tmp")
         os.makedirs(tmpdir, exist_ok=True)
@@ -213,7 +213,7 @@ class VaultPlugin:
             h = hashlib.sha256()
             total = 0
             limit = min(MAX_RPM_BYTES, claimed_size) if claimed_size else MAX_RPM_BYTES
-            with os.fdopen(fd, "wb") as f, urllib.request.urlopen(url, timeout=30) as r:
+            with os.fdopen(fd, "wb") as f, pkghive_tls.open_url(url, fp, timeout=30) as r:
                 while True:
                     block = r.read(1024 * 1024)
                     if not block:
@@ -254,9 +254,9 @@ class VaultPlugin:
 
     def _ingest_peer(self, peer, cfg, have):
         for addr in peer.get("addresses", []):
-            base = f"http://{addr}:{peer['port']}"
+            base, fp = pkghive_tls.node_base(addr, peer["port"], peer.get("tls"), peer.get("fp"))
             try:
-                with urllib.request.urlopen(base + "/inventory", timeout=10) as r:
+                with pkghive_tls.open_url(base + "/inventory", fp, timeout=10) as r:
                     inv = json.loads(r.read(64 * 1024 * 1024))
                 break
             except Exception as e:
@@ -271,7 +271,7 @@ class VaultPlugin:
             if not info_mod.parse_rpm_filename(fn) or not matches(item, cfg["releases"], cfg["arches"]):
                 continue
             size = item.get("size") if isinstance(item.get("size"), int) else 0
-            tmp = self._fetch(f"{base}/blob/{sha}", sha, size, cfg["verify"])
+            tmp = self._fetch(f"{base}/blob/{sha}", sha, size, cfg["verify"], fp)
             if not tmp:
                 continue
             dest = self._dest(item)

@@ -136,7 +136,10 @@ defmodule PkgHiveDashboard.Hive.Build do
     }
   end
 
-  defp peer_base(peer), do: "http://#{List.first(peer["addresses"] || [""])}:#{peer["port"]}"
+  defp peer_base(peer) do
+    scheme = if peer["tls"] == true, do: "https", else: "http"
+    "#{scheme}://#{List.first(peer["addresses"] || [""])}:#{peer["port"]}"
+  end
 
   # Inventories can be large, so they are only re-read on "full" polls.
   defp with_items(%{on: true} = n, client, true, _known) do

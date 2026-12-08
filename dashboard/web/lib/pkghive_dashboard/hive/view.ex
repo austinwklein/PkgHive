@@ -388,6 +388,18 @@ defmodule PkgHiveDashboard.Hive.View do
     }
   end
 
+  @doc "The settings the node accepts over the control channel (vault releases/arches are not among them)."
+  def control_settings(s) do
+    %{
+      "storage" => %{"max_versions" => s.versions, "max_cache_gb" => s.cache_gb * 1.0,
+                     "eviction" => to_string(s.eviction), "min_free_gb" => s.free_gb * 1.0},
+      "sharing" => %{"port" => s.port, "serve" => s.serve, "use_peers" => s.use_peers},
+      "warming" => %{"enabled" => s.warm, "schedule" => s.warm_cron, "use_mirror" => s.warm_mirror},
+      "vault" => %{"enabled" => s.vault, "versions" => s.vault_versions, "max_gb" => s.vault_gb * 1.0,
+                   "fill_peers" => s.fill_peers}
+    }
+  end
+
   @doc "config.toml text for the settings the core really supports."
   def to_toml(s) do
     rels = s.releases |> Enum.map(&String.replace(&1, ~r/\D/, "")) |> Enum.map(&~s("#{&1}"))

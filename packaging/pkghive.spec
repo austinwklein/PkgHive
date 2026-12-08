@@ -44,6 +44,8 @@ Requires:       python3-zeroconf
 Requires:       python3-textual
 Requires:       zchunk
 Requires:       rpm
+Requires:       openssl
+Requires(post): openssl
 Recommends:     firewalld
 %{?systemd_requires}
 
@@ -123,7 +125,7 @@ mix release pkghive_dashboard --path %{_builddir}/dashboard-release --overwrite
 %install
 install -d %{buildroot}%{_bindir} %{buildroot}%{_datadir}/pkghive
 install -m 0755 src/pkghive %{buildroot}%{_bindir}/pkghive
-for f in cache config node_info node_search node_server plugins prune stats tui upgrade warm; do
+for f in cache config control identity node_info node_search node_server plugins prune stats tls tui upgrade warm; do
     install -m 0644 src/pkghive_$f.py %{buildroot}%{_datadir}/pkghive/
 done
 install -m 0644 src/pkghive_vault.py %{buildroot}%{_datadir}/pkghive/
@@ -147,6 +149,10 @@ install -d %{buildroot}%{_docdir}/pkghive-dashboard %{buildroot}%{_docdir}/pkghi
 
 # ---------------------------------------------------------------- scriptlets
 %post -n pkghive-core
+# One control token per machine, kept across upgrades
+if [ ! -s %{_sysconfdir}/pkghive/control-token ]; then
+    (umask 077; openssl rand -hex 32 > %{_sysconfdir}/pkghive/control-token)
+fi
 %systemd_post pkghive-node.service
 
 %preun -n pkghive-core
@@ -178,6 +184,9 @@ fi
 %{_bindir}/pkghive
 %dir %{_datadir}/pkghive
 %{_datadir}/pkghive/pkghive_cache.py
+%{_datadir}/pkghive/pkghive_control.py
+%{_datadir}/pkghive/pkghive_identity.py
+%{_datadir}/pkghive/pkghive_tls.py
 %{_datadir}/pkghive/pkghive_config.py
 %{_datadir}/pkghive/pkghive_node_info.py
 %{_datadir}/pkghive/pkghive_node_search.py
@@ -193,6 +202,7 @@ fi
 %config(noreplace) %{_sysconfdir}/dnf/libdnf5.conf.d/20-pkghive.conf
 %dir %{_sysconfdir}/pkghive
 %config(noreplace) %{_sysconfdir}/pkghive/config.toml
+%ghost %config(noreplace) %attr(0600,root,root) %{_sysconfdir}/pkghive/control-token
 %dir %{_sharedstatedir}/pkghive
 
 %files -n pkghive-plugin-vault

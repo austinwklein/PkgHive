@@ -8,6 +8,8 @@ Wants=network-online.target
 Type=simple
 DynamicUser=yes
 EnvironmentFile=/etc/pkghive/dashboard.env
+# The node's control token, handed over as a credential (the dashboard runs as a throw-away user)
+LoadCredential=control-token:/etc/pkghive/control-token
 Environment=PHX_SERVER=true
 Environment=RELEASE_DISTRIBUTION=none
 Environment=RELEASE_TMP=/run/pkghive-dashboard

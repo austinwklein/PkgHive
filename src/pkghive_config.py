@@ -42,6 +42,9 @@ SETTINGS = [
     {"section": "sharing", "key": "discovery_timeout", "kind": "float", "default": 3.0,
      "min": 0.5, "label": "Discovery time (seconds)",
      "help": "How long to listen for nodes over mDNS."},
+    {"section": "security", "key": "tls", "kind": "bool", "default": True,
+     "label": "Encrypt node traffic (TLS)",
+     "help": "Each node makes its own certificate. Off = plain HTTP; all nodes in a hive should match. Restart to apply."},
     {"section": "warming", "key": "enabled", "kind": "bool", "default": False,
      "label": "Warm the cache on a schedule",
      "help": "Pre-download pending upgrades so `dnf upgrade` finds them locally."},
@@ -73,6 +76,7 @@ SETTINGS = [
 ]
 
 SECTION_TITLES = {"storage": "Storage", "sharing": "Sharing & Discovery",
+                  "security": "Security",
                   "warming": "Cache warming",
                   "vault": "Vault (archive plugin)"}
 

@@ -1,6 +1,7 @@
 defmodule PkgHiveDashboardWeb.OverviewLive do
   use PkgHiveDashboardWeb, :live_view
-  alias PkgHiveDashboard.Hive.View
+  alias PkgHiveDashboard.Hive
+  alias PkgHiveDashboard.Hive.{Control, View}
   alias PkgHiveDashboardWeb.Toast
 
   def mount(_params, _session, socket) do
@@ -10,15 +11,29 @@ defmodule PkgHiveDashboardWeb.OverviewLive do
   def handle_event("range", %{"r" => r}, socket) when r in ~w(w1 m1 m3 all),
     do: {:noreply, assign(socket, :range, String.to_existing_atom(r))}
 
-  # The dashboard only reads. Starting transfers needs an authenticated channel to the node,
-  # which does not exist yet, so say how to do it on the node itself.
   def handle_event("fetch", _, socket),
-    do: {:noreply, Toast.push(socket, "Run `pkghive upgrade` on the node, then `dnf upgrade`. Starting it from here needs an authenticated link (planned).")}
+    do: {:noreply, run(socket, "upgrade", "Fetching pending upgrades from peers…", "Run `pkghive upgrade` on the node, then `dnf upgrade`. Control from the dashboard is not set up (see PKGHIVE_CORE_CERT and the token).")}
 
   def handle_event("prune", _, socket),
-    do: {:noreply, Toast.push(socket, "Run `pkghive prune` on the node. Starting it from here is planned.")}
+    do: {:noreply, run(socket, "prune", "Pruning the cache…", "Run `pkghive prune` on the node. Control from the dashboard is not set up.")}
 
   def handle_event(_, _, socket), do: {:noreply, socket}
+
+  # Start a job on the core node, or say how to do it by hand when control is not configured.
+  defp run(socket, action, started_msg, fallback) do
+    if Control.available?() do
+      case Control.call(action) do
+        {:ok, _} ->
+          Hive.refresh()
+          Toast.push(socket, started_msg)
+
+        {:error, msg} ->
+          Toast.push(socket, msg, :error)
+      end
+    else
+      Toast.push(socket, fallback)
+    end
+  end
 
   defp greeting do
     case Time.utc_now().hour do

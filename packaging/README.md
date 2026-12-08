@@ -25,3 +25,22 @@ The private repository is an nginx container plus a one-shot builder, imported i
 
 Repository layout: `/f<release>/<arch>/` plus `RPM-GPG-KEY-pkghive` and `pkghive.repo` at the top. Clients on a
 Fedora release that has no directory get a 404; build on that release to add it.
+
+## TLS and the control channel
+
+Nodes talk TLS by default (`[security] tls = true`). Each node makes its own self-signed certificate on first
+start (`/var/lib/pkghive/tls/`, needs `openssl`) and advertises its fingerprint over mDNS. There is no certificate
+authority: clients pin certificates.
+
+- **Dashboard → core node:** the dashboard trusts exactly the certificate in `PKGHIVE_CORE_CERT`, and sends the
+  control token only to that node. This is what protects the control actions.
+- **Node → node:** transfers are encrypted and the fingerprint advertised over mDNS is pinned, but mDNS itself is
+  unauthenticated, so this does not stop an active attacker on your LAN. Package safety comes from the SHA-256
+  from repo metadata and the RPM signature, as before.
+- **Control token:** `/etc/pkghive/control-token`, created on install (root only). `sudo pkghive identity` shows the
+  certificate fingerprint and token. The packaged dashboard receives it as a systemd credential.
+- **Control actions** (`POST /control/<upgrade|warm|prune|refresh|config>` with `Authorization: Bearer <token>`)
+  are started from the dashboard's Overview and Settings pages. After 5 wrong tokens in a minute an address is
+  blocked for a minute.
+- `[security] tls = false` turns TLS off for the whole hive (all nodes must match). The dashboard then refuses to send
+  the token unless `PKGHIVE_ALLOW_PLAIN_CONTROL=1`.

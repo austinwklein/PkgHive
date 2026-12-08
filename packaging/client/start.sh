@@ -5,12 +5,15 @@ LOG=/var/log
 touch $LOG/pkghive-node.log $LOG/pkghive-dashboard.log
 echo "[client] updating PkgHive from the private repo"
 dnf upgrade --refresh -y 'pkghive*' || echo "[client] upgrade failed, continuing with what is installed"
+[ -s /etc/pkghive/control-token ] || (umask 077; openssl rand -hex 32 > /etc/pkghive/control-token)
 
 pkghive serve >> $LOG/pkghive-node.log 2>&1 &
-sleep 6
+# the node makes its certificate on first start; the dashboard pins it
+for _ in $(seq 1 30); do [ -s /var/lib/pkghive/tls/cert.pem ] && break; sleep 1; done
 set -a; . /etc/pkghive/dashboard.env; set +a
-PKGHIVE_CORE_URL=${PKGHIVE_CORE_URL:-http://127.0.0.1:5000} PHX_SERVER=true RELEASE_DISTRIBUTION=none \
+# systemd would pass the token as a credential; here it is read straight from the file
+PKGHIVE_CORE_TOKEN_FILE=/etc/pkghive/control-token PHX_SERVER=true RELEASE_DISTRIBUTION=none \
     RELEASE_TMP=/tmp HOME=/tmp \
     /usr/lib/pkghive-dashboard/bin/pkghive_dashboard start >> $LOG/pkghive-dashboard.log 2>&1 &
-echo "[client] node on :5000, dashboard on :4000 (published as 4001). Logs follow."
+echo "[client] node on :5000 (TLS), dashboard on :4000 (published as 4001). Logs follow."
 exec tail -F $LOG/pkghive-node.log $LOG/pkghive-dashboard.log

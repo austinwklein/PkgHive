@@ -68,28 +68,38 @@ def plan(files, cfg, free_bytes):
     return doomed
 
 
+def run(dry_run=False, log=print):
+    """Prune the cache once. Returns {"files": n, "bytes": freed}."""
+    cfg = pkghive_config.load()
+    dirs = pkghive_cache.cache_dirs()
+    if not dirs:
+        log("No dnf package cache found. Nothing to prune.")
+        return {"files": 0, "bytes": 0}
+    files = scan()
+    doomed = plan(files, cfg, shutil.disk_usage(dirs[0]).free)
+    removed = freed = 0
+    for f in doomed:
+        log(f"{'would remove' if dry_run else 'removing'} {f['path']} "
+            f"({f['size'] / 1024 ** 2:.1f} MB)")
+        if dry_run:
+            continue
+        try:
+            os.unlink(f["path"])
+            removed += 1
+            freed += f["size"]
+        except OSError as e:
+            log(f"  ! {e}")
+    if dry_run:
+        removed, freed = len(doomed), sum(f["size"] for f in doomed)
+    return {"files": removed, "bytes": freed}
+
+
 def main():
     ap = argparse.ArgumentParser(description="pkghive prune")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
-
-    cfg = pkghive_config.load()
-    dirs = pkghive_cache.cache_dirs()
-    if not dirs:
-        print("No dnf package cache found. Nothing to prune.")
-        return
-    files = scan()
-    doomed = plan(files, cfg, shutil.disk_usage(dirs[0]).free)
-    for f in doomed:
-        print(f"{'would remove' if args.dry_run else 'removing'} {f['path']} "
-              f"({f['size'] / 1024 ** 2:.1f} MB)")
-        if not args.dry_run:
-            try:
-                os.unlink(f["path"])
-            except OSError as e:
-                print(f"  ! {e}")
-    freed = sum(f["size"] for f in doomed) / GB
-    print(f"{len(doomed)} file(s), {freed:.2f} GB {'would be ' if args.dry_run else ''}freed.")
+    res = run(args.dry_run)
+    print(f"{res['files']} file(s), {res['bytes'] / GB:.2f} GB {'would be ' if args.dry_run else ''}freed.")
 
 
 if __name__ == "__main__":

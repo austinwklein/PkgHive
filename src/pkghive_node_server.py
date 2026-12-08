@@ -10,6 +10,7 @@ PkgHive Node Server
 import json
 import os
 import socket
+import ssl
 import sys
 import threading
 import time
@@ -20,9 +21,12 @@ from zeroconf import Zeroconf, ServiceInfo, ServiceBrowser
 
 import pkghive_cache
 import pkghive_config
+import pkghive_control
 import pkghive_node_info as info_mod
 import pkghive_plugins
+import pkghive_prune
 import pkghive_stats
+import pkghive_tls
 import pkghive_warm
 from pkghive_node_search import NodeListener
 
@@ -34,7 +38,10 @@ DEFAULT_PORT = 5000
 PLUGINS = []
 UPGRADES = {"state": "pending", "at": None, "items": [], "error": None, "warnings": []}
 NODE = {"id": "", "name": "", "host": "", "ip": "", "port": 0, "tags": {},
-        "plugins": ["core"], "started": time.time(), "listener": None}
+        "plugins": ["core"], "started": time.time(), "listener": None,
+        "tls": False, "fp": "", "token": ""}
+JOBS = pkghive_control.Jobs()
+RATE = pkghive_control.RateLimit()
 
 
 # ------------------- Utilities -------------------
@@ -113,6 +120,8 @@ def build_status():
                   "disk_free_bytes": disk_free()},
         "sharing": {"use_peers": cfg["sharing"]["use_peers"], "serve": cfg["sharing"]["serve"]},
         "stats": pkghive_stats.summary(),
+        "tls": {"enabled": NODE["tls"], "fingerprint": NODE["fp"]},
+        "jobs": JOBS.snapshot(),
         "warming": {"enabled": cfg["warming"]["enabled"], "schedule": cfg["warming"]["schedule"],
                     **pkghive_warm.status()},
     }
@@ -139,7 +148,7 @@ def refresh_upgrades():
     try:
         nodes = []
         if pkghive_config.get("sharing", "use_peers"):
-            nodes = [{"addresses": p["addresses"], "port": p["port"]} for p in build_peers()]
+            nodes = peer_targets()
         items = pkghive_upgrade.plan(nodes)
         items = [{k: v for k, v in i.items() if not k.startswith("_")} for i in items]
         UPGRADES.update(state="ready", at=int(time.time()), items=items, error=None,
@@ -171,11 +180,65 @@ def build_peers():
                       "version": props.get("version"),
                       "plugins": str(props.get("plugins", "core")).split(","),
                       "tags": props.get("tags", {}) if isinstance(props.get("tags"), dict) else {},
-                      "static": bool(props.get("static"))})
+                      "static": bool(props.get("static")),
+                      "tls": pkghive_tls.is_tls(props.get("tls", "")), "fp": props.get("fp")})
     return peers
 
 
+def peer_targets():
+    """Peers in the shape the upgrade and warming code expects (address, port, TLS pin)."""
+    return [{"addresses": p["addresses"], "port": p["port"],
+             "properties": {"tls": "1" if p["tls"] else "", "fp": p["fp"]}} for p in build_peers()]
+
+
+# ------------------- Control actions -------------------
+
+def _warm_job(use_mirror):
+    cfg = pkghive_config.load()
+    cfg["warming"]["use_mirror"] = use_mirror and cfg["warming"]["use_mirror"]
+    return pkghive_warm.run_once(peer_targets(), cfg)
+
+
+def handle_control(action, body):
+    """Run one authenticated control action. Returns (http_status, json_object)."""
+    if action == "upgrade":  # fetch pending upgrades from peers only
+        started = JOBS.start("upgrade", lambda: _warm_job(False))
+    elif action == "warm":  # one warming pass now, as configured
+        started = JOBS.start("warm", lambda: _warm_job(True))
+    elif action == "prune":
+        started = JOBS.start("prune", lambda: pkghive_prune.run(log=lambda *_: None))
+    elif action == "refresh":
+        started = JOBS.start("refresh", lambda: refresh_upgrades() or {"items": len(UPGRADES["items"])})
+    elif action == "config":
+        clean, errors = pkghive_control.validate_settings(body.get("settings"))
+        if errors or not clean:
+            return 400, {"error": "; ".join(errors) or "no settings given"}
+        try:
+            cfg = pkghive_control.apply_settings(clean)
+        except OSError as e:
+            return 500, {"error": f"could not write {pkghive_config.CONFIG_PATH}: {e}"}
+        print(f"[control] settings changed: {sorted((s, k) for s, t in clean.items() for k in t)}", flush=True)
+        return 200, {"ok": True, "settings": cfg, "restart_needed": sorted(
+            f"{s}.{k}" for s, t in clean.items() for k in t if (s, k) in (("sharing", "port"), ("security", "tls")))}
+    else:
+        return 404, {"error": f"unknown action '{action[:40]}'"}
+    print(f"[control] {action} {'started' if started else 'already running'}", flush=True)
+    return (202 if started else 409), {"ok": started, "action": action,
+                                       "error": None if started else "already running"}
+
+
 # ------------------- HTTP Server -------------------
+
+class QuietServer(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        # a plain-HTTP probe on the TLS port, a client that hung up: not worth a traceback
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (ssl.SSLError, ConnectionError, TimeoutError)):
+            return
+        super().handle_error(request, client_address)
+
 
 class ManifestHandler(BaseHTTPRequestHandler):
     def _blob(self, send_body):
@@ -202,13 +265,43 @@ class ManifestHandler(BaseHTTPRequestHandler):
                 shutil.copyfileobj(f, self.wfile, 1024 * 1024)
             pkghive_stats.record("served", size=size, sha=sha)
 
-    def _json(self, obj):
+    timeout = 60  # a client that stalls cannot hold a thread forever
+
+    def _json(self, obj, code=200):
         body = info_mod.to_json(obj)
-        self.send_response(200)
+        self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def do_POST(self):
+        path = self.path.split("?", 1)[0]
+        if not path.startswith("/control/"):
+            self.send_response(404)
+            self.end_headers()
+            return
+        who = self.client_address[0]
+        if not RATE.allowed(who):
+            return self._json({"error": "too many failed attempts, try again later"}, 429)
+        if not pkghive_control.check(self.headers.get("Authorization", ""), NODE["token"]):
+            RATE.fail(who)
+            print(f"[control] rejected request from {who}: bad or missing token", flush=True)
+            return self._json({"error": "unauthorized"}, 401)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return self._json({"error": "bad Content-Length"}, 400)
+        if length > 65536:
+            return self._json({"error": "request too large"}, 413)
+        try:
+            body = json.loads(self.rfile.read(length) or b"{}")
+        except ValueError:
+            return self._json({"error": "body must be JSON"}, 400)
+        if not isinstance(body, dict):
+            return self._json({"error": "body must be a JSON object"}, 400)
+        code, obj = handle_control(path[len("/control/"):], body)
+        self._json(obj, code)
 
     def do_HEAD(self):
         if self.path.startswith("/blob/"):
@@ -253,11 +346,11 @@ class ManifestHandler(BaseHTTPRequestHandler):
         return
 
 
-def start_http_server(ip, port):
+def start_http_server(ip, port, tls_context=None):
     """Start the HTTP server (auto-increment port if in use)."""
     while True:
         try:
-            server = ThreadingHTTPServer(("0.0.0.0", port), ManifestHandler)  # all interfaces: localhost works too; mDNS still advertises ip
+            server = QuietServer(("0.0.0.0", port), ManifestHandler)
             break
         except OSError as e:
             if e.errno == 98:  # Address already in use
@@ -266,12 +359,18 @@ def start_http_server(ip, port):
             else:
                 raise
 
+    if tls_context:
+        # handshake happens in the handler thread, so one slow client cannot block accept()
+        server.socket = tls_context.wrap_socket(server.socket, server_side=True,
+                                                do_handshake_on_connect=False)
+
     def serve():
         server.serve_forever()
 
     thread = threading.Thread(target=serve, daemon=True)
     thread.start()
-    print(f"[HTTP] Serving on 0.0.0.0:{port} (advertised as http://{ip}:{port}/manifest)")
+    scheme = "https" if tls_context else "http"
+    print(f"[HTTP] Serving on 0.0.0.0:{port} (advertised as {scheme}://{ip}:{port})")
     return server, port
 
 
@@ -291,6 +390,8 @@ def advertise_service(node_name, ip, port):
             "version": info_mod.VERSION,
             "tags": json.dumps(NODE["tags"], separators=(",", ":")),
             "plugins": ",".join(NODE["plugins"]),
+            "tls": "1" if NODE["tls"] else "",
+            "fp": NODE["fp"],
         },
     )
     # allow_name_change: a restarted container may still have a stale record around
@@ -315,16 +416,28 @@ def main():
     node_name = f"pkghive-{host}-{NODE['id'][:6]}"
     NODE["name"] = node_name
 
-    http_server, actual_port = start_http_server(ip, port)
+    tls_context = None
+    if pkghive_config.get("security", "tls"):
+        try:
+            cert, key, fp = pkghive_tls.ensure_identity(NODE["id"], host or "", ip)
+            tls_context = pkghive_tls.server_context(cert, key)
+            NODE["tls"], NODE["fp"] = True, fp
+        except (RuntimeError, OSError, ssl.SSLError) as e:
+            print(f"[TLS] disabled: {e}", flush=True)
+    NODE["token"] = pkghive_control.load_token()
+
+    http_server, actual_port = start_http_server(ip, port, tls_context)
     NODE["port"] = actual_port
     print(f"PKGHIVE_NODE_STARTED::{node_name}::{ip}:{actual_port}", flush=True)
+    if NODE["tls"]:
+        print(f"[TLS] certificate fingerprint sha256:{NODE['fp']}", flush=True)
 
     zeroconf, info = advertise_service(node_name, ip, actual_port)
 
     # Keep a live list of the other nodes for /peers
     NODE["listener"] = NodeListener()
     threading.Thread(target=upgrades_loop, daemon=True, name="upgrades").start()
-    pkghive_warm.start(lambda: [{"addresses": p["addresses"], "port": p["port"]} for p in build_peers()])
+    pkghive_warm.start(peer_targets)
     ServiceBrowser(zeroconf, SERVICE_TYPE, NODE["listener"])
 
     ctx = {"id": NODE["id"], "name": node_name, "tags": NODE["tags"], "peers": build_peers}

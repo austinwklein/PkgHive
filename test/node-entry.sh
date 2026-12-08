@@ -10,6 +10,7 @@ fi
 grep -q '^keepcache' /etc/dnf/dnf.conf 2>/dev/null || echo 'keepcache=True' >> /etc/dnf/dnf.conf
 # The image may predate zchunk support; pkghive needs unzck to read repo metadata
 command -v unzck >/dev/null 2>&1 || (dnf5 install -y zchunk || dnf install -y zchunk) >/dev/null 2>&1 || echo "[test] could not install zchunk"
+command -v openssl >/dev/null 2>&1 || (dnf5 install -y openssl || dnf install -y openssl) >/dev/null 2>&1 || echo "[test] could not install openssl (TLS will be off)"
 if [ "${WARM:-0}" = "1" ]; then
   echo "[test] warming dnf cache (downloadonly)..."
   (dnf5 upgrade -y --downloadonly 2>/dev/null || dnf upgrade -y --downloadonly 2>/dev/null || true)

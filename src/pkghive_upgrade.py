@@ -30,6 +30,7 @@ import pkghive_cache
 import pkghive_config
 import pkghive_node_info
 import pkghive_stats
+import pkghive_tls
 from pkghive_node_search import discover
 
 NS = {"c": "http://linux.duke.edu/metadata/common",
@@ -154,20 +155,21 @@ def load_checksums(repoid, wanted=None):
 
 
 def find_donor(sha, nodes):
+    """First node that holds the file: (url, fingerprint_to_pin) or (None, None)."""
     for n in nodes:
         for addr in n["addresses"]:
-            url = f"http://{addr}:{n['port']}/blob/{sha}"
+            base, fp = pkghive_tls.node_target(n, addr)
+            url = f"{base}/blob/{sha}"
             try:
-                req = urllib.request.Request(url, method="HEAD")
-                with urllib.request.urlopen(req, timeout=2) as r:
+                with pkghive_tls.open_url(url, fp, method="HEAD", timeout=2) as r:
                     if r.status == 200:
-                        return url
+                        return url, fp
             except Exception:
                 continue
-    return None
+    return None, None
 
 
-def download_verified(url, sha, dest_dir, filename):
+def download_verified(url, sha, dest_dir, filename, fp=None):
     # returns "ok", "mismatch" (hash did not match) or "failed" (network/disk)
     """Stream to a temp file, verify SHA-256, then atomically move into place."""
     os.makedirs(dest_dir, exist_ok=True)
@@ -175,7 +177,7 @@ def download_verified(url, sha, dest_dir, filename):
     tmp = final + ".pkghive-part"
     h = hashlib.sha256()
     try:
-        with urllib.request.urlopen(url, timeout=10) as r, open(tmp, "wb") as f:
+        with pkghive_tls.open_url(url, fp, timeout=10) as r, open(tmp, "wb") as f:
             while True:
                 block = r.read(1024 * 1024)
                 if not block:
@@ -220,9 +222,10 @@ def plan(nodes, local=None):
             if sha in local:
                 row["state"] = "cached"
             else:
-                url = find_donor(sha, nodes)
+                url, fp = find_donor(sha, nodes)
                 if url:
                     row["state"], row["donor"] = "peer", url.split("/blob/")[0]
+                    row["_fp"] = fp
         rows.append(row)
     return rows
 
@@ -272,7 +275,7 @@ def main():
             print(f"  = {label}: already cached")
             already += 1
             continue
-        url = find_donor(sha, nodes)
+        url, fp = find_donor(sha, nodes)
         if not url:
             print(f"  - {label}: no donor -> dnf will fetch from mirror")
             fallback += 1
@@ -283,7 +286,7 @@ def main():
             from_peers += 1
         else:
             print(f"  + {label}: downloading from {url}")
-            result = download_verified(url, sha, dest_dir, filename)
+            result = download_verified(url, sha, dest_dir, filename, fp)
             route = f"{_donor_label(url)} → this node"
             if result == "ok":
                 from_peers += 1

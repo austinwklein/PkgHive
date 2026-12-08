@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: pkghive <serve|search|upgrade|settings|prune>
+# Usage: pkghive <serve|search|upgrade|settings|prune|identity>
 # Installed by the RPM to /usr/bin/pkghive (modules in /usr/share/pkghive).
 # From a git checkout, run it in place (modules live next to it).
 
@@ -18,8 +18,9 @@ search)   exec $PYTHON_CMD "$SRC_DIR/pkghive_node_search.py" "${@:2}" ;;
 upgrade)  exec $PYTHON_CMD "$SRC_DIR/pkghive_upgrade.py" "${@:2}" ;;
 settings) exec $PYTHON_CMD "$SRC_DIR/pkghive_tui.py" "${@:2}" ;;
 prune)    exec $PYTHON_CMD "$SRC_DIR/pkghive_prune.py" "${@:2}" ;;
+identity) exec $PYTHON_CMD "$SRC_DIR/pkghive_identity.py" "${@:2}" ;;
 *)
-    echo "Usage: pkghive <serve|search|upgrade|settings|prune>"
+    echo "Usage: pkghive <serve|search|upgrade|settings|prune|identity>"
     exit 1
     ;;
 esac

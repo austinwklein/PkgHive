@@ -113,6 +113,7 @@ def static_peers(config_path=None):
     table = _config_table("peers", config_path)
     entries = table.get("static", []) if isinstance(table, dict) else []
     default_port = pkghive_config.get("sharing", "port", config_path)
+    tls = pkghive_config.get("security", "tls", config_path)
     nodes = []
     for entry in entries if isinstance(entries, list) else []:
         host, _, port = str(entry).rpartition(":")
@@ -120,7 +121,7 @@ def static_peers(config_path=None):
             host, port = str(entry), str(default_port)
         nodes.append({"service_name": f"static:{host}:{port}", "node_name": host,
                       "addresses": [host], "port": int(port),
-                      "properties": {"static": True}, "removed": False})
+                      "properties": {"static": True, "tls": "1" if tls else ""}, "removed": False})
     return nodes
 
 

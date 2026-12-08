@@ -1,6 +1,7 @@
 defmodule PkgHiveDashboardWeb.SettingsLive do
   use PkgHiveDashboardWeb, :live_view
-  alias PkgHiveDashboard.Hive.View
+  alias PkgHiveDashboard.Hive
+  alias PkgHiveDashboard.Hive.{Control, View}
   alias PkgHiveDashboardWeb.Toast
 
   # key => {min, max, step}
@@ -75,16 +76,30 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
   def handle_event("cron", %{"cron" => cron}, socket),
     do: {:noreply, update(socket, :s, &%{&1 | warm_cron: String.trim(cron)})}
 
-  # The dashboard cannot write the node's config: that needs an authenticated channel to the node.
-  # Until then, Save produces the exact config.toml text to put on the node.
+  # With control set up, Save writes the settings on the core node. Without it, Save produces the exact
+  # config.toml text to put on the node by hand.
   def handle_event("save", _, socket) do
     me = View.self_node(socket.assigns.snap)
-    path = get_in(socket.assigns.snap, [:config, "path"]) || "/etc/pkghive/config.toml"
+    s = socket.assigns.s
 
-    {:noreply,
-     socket
-     |> assign(saved: socket.assigns.s, toml: View.to_toml(socket.assigns.s))
-     |> Toast.push("Config generated for #{View.label(me)} · copy it to #{path}")}
+    if Control.available?() and socket.assigns.snap.mode == :live do
+      case Control.call("config", %{"settings" => View.control_settings(s)}) do
+        {:ok, reply} ->
+          Hive.refresh()
+          note = restart_note(reply)
+          {:noreply, socket |> assign(saved: s, toml: nil) |> Toast.push("Saved on #{View.label(me)}#{note}")}
+
+        {:error, msg} ->
+          {:noreply, Toast.push(socket, msg, :error)}
+      end
+    else
+      path = get_in(socket.assigns.snap, [:config, "path"]) || "/etc/pkghive/config.toml"
+
+      {:noreply,
+       socket
+       |> assign(saved: s, toml: View.to_toml(s))
+       |> Toast.push("Config generated for #{View.label(me)} · copy it to #{path}")}
+    end
   end
 
   def handle_event("reset", _, socket) do
@@ -93,6 +108,9 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
   end
 
   def handle_event(_, _, socket), do: {:noreply, socket}
+
+  defp restart_note(%{"restart_needed" => [_ | _] = keys}), do: " · restart the node to apply #{Enum.join(keys, ", ")}"
+  defp restart_note(_), do: ""
 
   defp gb_label(gb) when gb >= 1000, do: "#{Float.round(gb / 1000, 1) |> trim()} TB"
   defp gb_label(gb), do: "#{gb} GB"
@@ -145,7 +163,7 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
   def render(assigns) do
     assigns = assign(assigns, pv: View.preview(assigns.snap, assigns.s), all_releases: @all_releases, preset_labels: @preset_labels, dirty: assigns.s != assigns.saved)
     ~H"""
-    <Layouts.shell active={:settings} title="Settings" sub="Read from the node · Save generates its config.toml" snap={@snap} toast={@toast}>
+    <Layouts.shell active={:settings} title="Settings" sub="Read from the node · Save writes them on the node when control is set up" snap={@snap} toast={@toast}>
       <div class="grid cols-set" style="align-items:start">
         <div class="grid">
           <div class="card"><h3>Appearance <small>saved in this browser</small></h3><div id="appearance" phx-update="ignore"></div></div>

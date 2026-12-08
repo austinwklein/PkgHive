@@ -103,10 +103,39 @@ if config_env() == :prod do
 end
 
 # Where the dashboard reads the hive from. Without PKGHIVE_CORE_URL it shows demo data.
-# Point it at any core node, e.g. http://pkghive-node1:5000
+# Point it at any core node, e.g. https://pkghive-node1:5000
+#
+# Controlling the node (fetch, prune, change settings) needs two more things:
+#   PKGHIVE_CORE_CERT        the core node's certificate (PEM), so the dashboard trusts exactly that node
+#   PKGHIVE_CORE_TOKEN_FILE  the node's control token (or PKGHIVE_CORE_TOKEN); under systemd the packaged
+#                            service passes it as a credential, found automatically
 if config_env() != :test do
+  read_file = fn path ->
+    with p when is_binary(p) <- path, {:ok, text} <- File.read(p) do
+      String.trim(text)
+    else
+      _ -> nil
+    end
+  end
+
+  cert_der =
+    with path when is_binary(path) <- System.get_env("PKGHIVE_CORE_CERT"),
+         {:ok, pem} <- File.read(path),
+         [{:Certificate, der, :not_encrypted} | _] <- :public_key.pem_decode(pem) do
+      der
+    else
+      _ -> nil
+    end
+
+  token_file =
+    System.get_env("PKGHIVE_CORE_TOKEN_FILE") ||
+      (if dir = System.get_env("CREDENTIALS_DIRECTORY"), do: Path.join(dir, "control-token"))
+
   config :pkghive_dashboard, :hive,
     core_url: System.get_env("PKGHIVE_CORE_URL"),
+    core_cert: cert_der,
+    core_token: System.get_env("PKGHIVE_CORE_TOKEN") || read_file.(token_file),
+    allow_plain_control: System.get_env("PKGHIVE_ALLOW_PLAIN_CONTROL") == "1",
     name: System.get_env("PKGHIVE_HIVE_NAME", "Your hive"),
     poll_ms: String.to_integer(System.get_env("PKGHIVE_POLL_MS", "5000"))
 end

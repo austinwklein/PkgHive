@@ -10,9 +10,13 @@ Network=hive.network
 Volume=/home/quadrunner/opt/pkghive/dashboard/web:/app:z
 WorkingDir=/app
 Environment=MIX_ENV=dev
-Environment=PKGHIVE_CORE_URL=http://pkghive-node1:5000
+Environment=PKGHIVE_CORE_URL=https://pkghive-node1:5000
+# node 1's certificate and control token, read from its state volume (read-only)
+Volume=pkghive-node1-state:/node1:ro
+Environment=PKGHIVE_CORE_CERT=/node1/tls/cert.pem
+Environment=PKGHIVE_CORE_TOKEN_FILE=/node1/control-token
 Environment=PKGHIVE_HIVE_NAME=TestHive
-Exec=sh -c "mix local.hex --force && mix local.rebar --force && mix deps.get && mix phx.server"
+Exec=sh -c "until [ -s /node1/tls/cert.pem ] && [ -s /node1/control-token ]; do sleep 3; done; mix local.hex --force && mix local.rebar --force && mix deps.get && mix phx.server"
 PublishPort=4000:4000
 
 [Service]
