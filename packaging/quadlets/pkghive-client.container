@@ -6,7 +6,12 @@ Image=pkghive-client.build
 ContainerName=pkghive-client
 HostName=client1
 Network=hive.network
-PublishPort=4001:4000
+# also on the reverse proxy network: add a route pkghive.quadrunner-dev.ajklein -> this unit, port 4000, HTTPS on
+Network=quadrunner-proxy.network
+Environment=PHX_HOST=pkghive.quadrunner-dev.ajklein
+Environment=PHX_SCHEME=https
+Environment=PHX_URL_PORT=443
+# for direct access without the proxy, add: PublishPort=4001:4000
 # Keeps the node id and counters across restarts. Installed packages still reset with the container:
 # run `dnf install pkghive-full` again after a restart (that is the thing under test).
 Volume=pkghive-client-state:/var/lib/pkghive

@@ -7,6 +7,8 @@ Wants=pkghive-node1.service
 Image=docker.io/library/elixir:1.20-otp-28
 ContainerName=pkghive-dashboard
 Network=hive.network
+# joins the reverse proxy network so a route can reach it: https://pkghive.quadrunner-dev.ajklein -> this unit, port 4000
+Network=quadrunner-proxy.network
 Volume=/home/quadrunner/opt/pkghive/dashboard/web:/app:z
 WorkingDir=/app
 Environment=MIX_ENV=dev
@@ -17,7 +19,7 @@ Environment=PKGHIVE_CORE_CERT=/node1/tls/cert.pem
 Environment=PKGHIVE_CORE_TOKEN_FILE=/node1/control-token
 Environment=PKGHIVE_HIVE_NAME=TestHive
 Exec=sh -c "until [ -s /node1/tls/cert.pem ] && [ -s /node1/control-token ]; do echo waiting for node 1 to create its TLS certificate and control token in the node1 state volume; sleep 10; done; mix local.hex --force && mix local.rebar --force && mix deps.get && mix phx.server"
-PublishPort=4000:4000
+# no PublishPort: the reverse proxy route is the way in (add "PublishPort=4000:4000" back for direct http://host:4000)
 
 [Service]
 Restart=on-failure

@@ -10,7 +10,12 @@ dnf upgrade --refresh -y 'pkghive*' || echo "[client] upgrade failed, continuing
 pkghive serve >> $LOG/pkghive-node.log 2>&1 &
 # the node makes its certificate on first start; the dashboard pins it
 for _ in $(seq 1 30); do [ -s /var/lib/pkghive/tls/cert.pem ] && break; sleep 1; done
+# a name given by the container (PHX_*) wins over the defaults in dashboard.env
+KEEP_HOST=$PHX_HOST; KEEP_SCHEME=$PHX_SCHEME; KEEP_PORT=$PHX_URL_PORT
 set -a; . /etc/pkghive/dashboard.env; set +a
+[ -z "$KEEP_HOST" ] || export PHX_HOST=$KEEP_HOST
+[ -z "$KEEP_SCHEME" ] || export PHX_SCHEME=$KEEP_SCHEME
+[ -z "$KEEP_PORT" ] || export PHX_URL_PORT=$KEEP_PORT
 # systemd would pass the token as a credential; here it is read straight from the file
 PKGHIVE_CORE_TOKEN_FILE=/etc/pkghive/control-token PHX_SERVER=true RELEASE_DISTRIBUTION=none \
     RELEASE_TMP=/tmp HOME=/tmp \

@@ -3,5 +3,6 @@ Description=Build the PkgHive test client image (Fedora with the private repo co
 
 [Build]
 ImageTag=localhost/pkghive-client:dev
-SetWorkingDirectory=/home/quadrunner/opt/pkghive
+# Built straight from GitHub: no checkout needed on this machine
+SetWorkingDirectory=https://github.com/austinwklein/PkgHive.git#hive-prototype
 File=packaging/client/Containerfile
