@@ -23,5 +23,39 @@ STATE_DIRECTORY=/var/lib/pkghive PKGHIVE_DASHBOARD_NAME="dashboard on $(hostname
 PKGHIVE_CORE_TOKEN_FILE=/etc/pkghive/control-token PHX_SERVER=true RELEASE_DISTRIBUTION=none \
     RELEASE_TMP=/tmp HOME=/tmp \
     /usr/lib/pkghive-dashboard/bin/pkghive_dashboard start >> $LOG/pkghive-dashboard.log 2>&1 &
-echo "[client] node on :5000 (TLS), dashboard on :4000 (published as 4001). Logs follow."
+
+# ---- say what is up, and whether everything is good to go ------------------------------------------------------
+summary() {
+    local st="" up=0 code
+    for _ in $(seq 1 60); do st=$(curl -sk --max-time 3 https://127.0.0.1:5000/status) && [ -n "$st" ] && break; st=""; sleep 1; done
+    for _ in $(seq 1 90); do
+        code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://127.0.0.1:4000/) && [ "$code" -ge 200 ] && [ "$code" -lt 500 ] && { up=1; break; }
+        sleep 1
+    done
+    echo "[client] ================ startup summary ================"
+    echo "[client] packages     $(rpm -q pkghive-core pkghive-plugin-dashboard 2>&1 | tr '\n' ' ')"
+    if [ -n "$st" ]; then
+        python3 - "$st" <<'PY'
+import json, sys
+s = json.loads(sys.argv[1])
+tls = s.get("tls", {})
+print(f"[client] node         {s['name']} on :{s['port']}  ({'TLS, fingerprint ' + tls['fingerprint'][:16] + '…' if tls.get('enabled') else 'NO TLS'})")
+print(f"[client] serving      {s['cache']['packages']} cached packages to peers; sharing {'on' if s['sharing']['serve'] else 'off'}, using peers {'on' if s['sharing']['use_peers'] else 'off'}")
+print(f"[client] warming      {'on, ' + s['warming']['schedule'] if s['warming']['enabled'] else 'off'}")
+print(f"[client] access       {s.get('access', {}).get('pending', 0)} request(s) waiting")
+PY
+    fi
+    if [ "$up" = 1 ]; then
+        echo "[client] dashboard    ${PHX_SCHEME:-http}://${PHX_HOST:-localhost}$([ "${PHX_URL_PORT:-}" = 443 ] || [ "${PHX_URL_PORT:-}" = 80 ] || [ -z "${PHX_URL_PORT:-}" ] || echo ":$PHX_URL_PORT")  (listening on :4000 inside the container)"
+    fi
+    echo "[client] dashboard key $(pkghive access 2>/dev/null | sed -n '/^Allowed/,$p' | tr -s ' ' | tr '\n' ' ')"
+    if [ -n "$st" ] && [ "$up" = 1 ]; then
+        echo "[client] READY: node and dashboard answer. Add a route to this unit (port 4000) on the reverse proxy to reach the dashboard."
+    else
+        echo "[client] NOT READY: $([ -z "$st" ] && echo 'the node did not answer on :5000. ')$([ "$up" = 1 ] || echo 'the dashboard did not answer on :4000. ')See the logs below."
+    fi
+    echo "[client] ================================================="
+}
+
+(summary) &
 exec tail -F $LOG/pkghive-node.log $LOG/pkghive-dashboard.log

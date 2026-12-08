@@ -9,10 +9,15 @@ Volume=pkghive-repo.volume:/repo
 Volume=pkghive-gpg.volume:/gpg
 Environment=BRANCH=main
 Environment=BASEURL=http://quadrunner-dev.ajklein:8090
+# Started means "the repository is published": the unit turns healthy only after build-repo wrote /tmp/build-ok.
+# Units that need the repository (the client image) are ordered after this one, so a restart goes in order.
+Notify=healthy
+HealthCmd=test -f /tmp/build-ok
+HealthInterval=5s
+HealthRetries=1
 # Build on start, say how it went, then stay up so the log can be read. Restart this unit to build again.
 Entrypoint=/bin/bash
 Exec=-c "/usr/local/bin/build-repo && echo '[build] finished OK' || echo '[build] FAILED, see above'; echo '[build] idle: restart this unit to build again'; exec sleep infinity"
 
 [Service]
-Restart=no
-TimeoutStartSec=300
+

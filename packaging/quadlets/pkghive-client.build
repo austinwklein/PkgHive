@@ -1,5 +1,10 @@
 [Unit]
 Description=Build the PkgHive test client image (Fedora with the private repo configured)
+# The image bakes in the repository, so it is built after the builder has published it, and a restart of the
+# builder (or its image) restarts this build and the client after it, in that order.
+After=pkghive-rpmbuild.service pkghive-rpmrepo.service
+Wants=pkghive-rpmrepo.service
+PartOf=pkghive-rpmbuild.service
 
 [Build]
 ImageTag=localhost/pkghive-client:dev

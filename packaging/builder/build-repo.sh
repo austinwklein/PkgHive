@@ -60,5 +60,13 @@ gpgcheck=1
 repo_gpgcheck=1
 gpgkey=$BASEURL/RPM-GPG-KEY-pkghive
 REPO
-echo "[build] done. Published to $dest:"
-ls -1 "$dest"/*.rpm
+touch /tmp/build-ok
+commit=$(git -C "$work/pkghive-$VERSION" rev-parse --short HEAD)
+echo "[build] ================ build summary ================"
+echo "[build] source       $REPO_URL ($BRANCH) at commit $commit, snapshot $snap"
+echo "[build] published    $dest ( $(ls "$dest"/*.rpm | wc -l) RPMs, all signed )"
+for f in "$dest"/*${snap}*.rpm; do echo "[build]   $(rpm -qp --qf "%{NAME} %{VERSION}-%{RELEASE}" "$f")"; done
+echo "[build] signing key  $(gpg --fingerprint "$KEY_NAME" 2>/dev/null | sed -n "2p" | tr -s " ")"
+echo "[build] repo file    $BASEURL/pkghive.repo"
+echo "[build] clients      sudo dnf config-manager addrepo --from-repofile=$BASEURL/pkghive.repo  then  sudo dnf upgrade --refresh 'pkghive*'"
+echo "[build] ================================================"

@@ -15,6 +15,11 @@ Environment=PHX_URL_PORT=443
 # Keeps the node id and counters across restarts. Installed packages still reset with the container:
 # run `dnf install pkghive-full` again after a restart (that is the thing under test).
 Volume=pkghive-client-state.volume:/var/lib/pkghive
+# Started means "node and dashboard answer", so the unit says so honestly (the log ends with a startup summary).
+Notify=healthy
+HealthCmd=sh -c 'curl -sk --max-time 3 -o /dev/null https://127.0.0.1:5000/status && curl -s --max-time 3 -o /dev/null http://127.0.0.1:4000/'
+HealthInterval=15s
+HealthStartPeriod=300s
 
 [Service]
 Restart=always
