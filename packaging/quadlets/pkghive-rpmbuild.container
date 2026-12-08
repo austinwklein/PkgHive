@@ -21,3 +21,6 @@ Exec=-c "/usr/local/bin/build-repo && echo '[build] finished OK' || echo '[build
 
 [Service]
 
+Restart=no
+# the image build, the RPM build and publishing can take several minutes; started means healthy (published)
+TimeoutStartSec=900
