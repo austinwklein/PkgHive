@@ -1,0 +1,5 @@
+[Unit]
+Description=PkgHive repository signing key
+
+[Volume]
+VolumeName=pkghive-gpg

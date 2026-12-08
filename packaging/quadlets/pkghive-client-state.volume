@@ -1,0 +1,5 @@
+[Unit]
+Description=PkgHive client node identity and counters
+
+[Volume]
+VolumeName=pkghive-client-state

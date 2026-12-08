@@ -1,0 +1,5 @@
+[Unit]
+Description=PkgHive vault state
+
+[Volume]
+VolumeName=pkghive-vault-store

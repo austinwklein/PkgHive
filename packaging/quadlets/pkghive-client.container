@@ -14,7 +14,7 @@ Environment=PHX_URL_PORT=443
 # for direct access without the proxy, add: PublishPort=4001:4000
 # Keeps the node id and counters across restarts. Installed packages still reset with the container:
 # run `dnf install pkghive-full` again after a restart (that is the thing under test).
-Volume=pkghive-client-state:/var/lib/pkghive
+Volume=pkghive-client-state.volume:/var/lib/pkghive
 
 [Service]
 Restart=always

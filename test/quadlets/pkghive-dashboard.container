@@ -14,7 +14,7 @@ WorkingDir=/app
 Environment=MIX_ENV=dev
 Environment=PKGHIVE_CORE_URL=https://pkghive-node1:5000
 # node 1's certificate and control token, read from its state volume (read-only)
-Volume=pkghive-node1-state:/node1:ro
+Volume=pkghive-node1-state.volume:/node1:ro
 Environment=PKGHIVE_CORE_CERT=/node1/tls/cert.pem
 Environment=PKGHIVE_CORE_TOKEN_FILE=/node1/control-token
 Environment=PKGHIVE_HIVE_NAME=TestHive

@@ -1,0 +1,5 @@
+[Unit]
+Description=PkgHive test node 1 state (identity, TLS, control token)
+
+[Volume]
+VolumeName=pkghive-node1-state

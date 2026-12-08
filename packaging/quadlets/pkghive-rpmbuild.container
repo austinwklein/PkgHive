@@ -5,8 +5,8 @@ After=network-online.target
 [Container]
 Image=pkghive-rpmbuild.build
 ContainerName=pkghive-rpmbuild
-Volume=pkghive-repo:/repo
-Volume=pkghive-gpg:/gpg
+Volume=pkghive-repo.volume:/repo
+Volume=pkghive-gpg.volume:/gpg
 Environment=BRANCH=hive-prototype
 Environment=BASEURL=http://quadrunner-dev.ajklein:8090
 # Build on start, say how it went, then stay up so the log can be read. Restart this unit to build again.

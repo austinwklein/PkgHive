@@ -1,0 +1,5 @@
+[Unit]
+Description=PkgHive RPM repository files (signed packages and metadata)
+
+[Volume]
+VolumeName=pkghive-repo

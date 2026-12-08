@@ -5,7 +5,7 @@ Description=PkgHive test image registry (plain HTTP, LAN only)
 Image=docker.io/library/registry:2
 ContainerName=pkghive-registry
 Network=hive.network
-Volume=pkghive-registry-data:/var/lib/registry
+Volume=pkghive-registry-data.volume:/var/lib/registry
 PublishPort=5050:5000
 
 [Service]
