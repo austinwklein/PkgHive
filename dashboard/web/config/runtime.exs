@@ -58,8 +58,8 @@ if config_env() == :prod do
 
   config :pkghive_dashboard, PkgHiveDashboardWeb.Endpoint,
     url: [host: host, port: String.to_integer(System.get_env("PHX_URL_PORT", port)), scheme: System.get_env("PHX_SCHEME", "http")],
-    # Accept the websocket from whatever host the browser used (direct IP, DNS name or reverse proxy)
-    check_origin: :conn,
+    # Websocket origins: the public name (PHX_HOST), PHX_ORIGINS, localhost and IP addresses (see PkgHiveDashboardWeb.Origin)
+    check_origin: {PkgHiveDashboardWeb.Origin, :allowed?, []},
     http: [
       # Enable IPv6 and bind on all interfaces.
       # Set it to  {0, 0, 0, 0, 0, 0, 0, 1} for local network only access.

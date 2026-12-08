@@ -16,6 +16,8 @@ set -a; . /etc/pkghive/dashboard.env; set +a
 [ -z "$KEEP_HOST" ] || export PHX_HOST=$KEEP_HOST
 [ -z "$KEEP_SCHEME" ] || export PHX_SCHEME=$KEEP_SCHEME
 [ -z "$KEEP_PORT" ] || export PHX_URL_PORT=$KEEP_PORT
+# this container always talks to its own node over TLS, whatever an older dashboard.env says
+export PKGHIVE_CORE_URL=https://127.0.0.1:5000 PKGHIVE_CORE_CERT=/var/lib/pkghive/tls/cert.pem
 # systemd would pass the token as a credential; here it is read straight from the file
 PKGHIVE_CORE_TOKEN_FILE=/etc/pkghive/control-token PHX_SERVER=true RELEASE_DISTRIBUTION=none \
     RELEASE_TMP=/tmp HOME=/tmp \
