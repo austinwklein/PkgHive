@@ -13,15 +13,21 @@ Packages (one spec, `packaging/pkghive.spec`):
 
 The private repository is an nginx container plus a one-shot builder, imported in one step:
 
-1. **Quadlets:** Import quadlets → Git, address `https://github.com/austinwklein/PkgHive.git`, branch `main`,
-   folder `packaging/quadlets`, clone also to `/home/quadrunner/opt/pkghive`. Apply. (Needs Podman 5.2 or newer: the
-   builder image is built by `pkghive-rpmbuild.build`, no registry or manual image step.)
+1. **Quadlets (nothing needs to exist on the machine first):** Import quadlets → Git, address
+   `https://github.com/austinwklein/PkgHive.git`, branch `main`, folder `packaging/quadlets`. Leave "Also clone or
+   update the repository at" empty. Apply. The folder holds the repo server, builder, test client, their volumes and
+   `hive.network`. (Needs Podman 5.2 or newer: both images are built straight from GitHub by the `.build` units,
+   no checkout, registry or manual image step.)
 2. **Build:** start `pkghive-rpmrepo`, then `pkghive-rpmbuild`. The image is built on the first start; it then clones the
    branch, builds, signs and publishes, then idles so its log stays readable (Restart = build again). The first run also creates the signing key in the `pkghive-gpg` volume.
    After changing `packaging/builder/*`, restart `pkghive-rpmbuild-build.service` to rebuild the image.
+   Everything follows the `main` branch. To try another branch, change `BRANCH=` in `pkghive-rpmbuild.container` and the
+   `#main` at the end of `SetWorkingDirectory=` in both `.build` files, then restart the builder.
 3. **Use it on a Fedora machine:**
    `sudo dnf config-manager addrepo --from-repofile=http://quadrunner-dev.ajklein:8090/pkghive.repo`
-   then `sudo dnf install pkghive-full` (or `pkghive-core`, `pkghive-server`, `pkghive-dashboard`).
+. **Test client with the dashboard on the reverse proxy:** start `pkghive-client` (its image bakes in the repo, so build the
+   repo first). In quadrunner add a route: host `pkghive.quadrunner-dev.ajklein`, unit `pkghive-client.container`,
+   port 4000, HTTPS on. The client joins `quadrunner-proxy.network` and sets `PHX_HOST`/`PHX_SCHEME`/`PHX_URL_PORT`.
 
 Repository layout: `/f<release>/<arch>/` plus `RPM-GPG-KEY-pkghive` and `pkghive.repo` at the top. Clients on a
 Fedora release that has no directory get a 404; build on that release to add it.
