@@ -137,4 +137,9 @@ if config_env() != :test do
     allow_plain_control: System.get_env("PKGHIVE_ALLOW_PLAIN_CONTROL") == "1",
     name: System.get_env("PKGHIVE_HIVE_NAME", "Your hive"),
     poll_ms: String.to_integer(System.get_env("PKGHIVE_POLL_MS", "5000"))
+
+  # This dashboard's own ed25519 key (its identity to cores) and the name cores show for it.
+  # Default: $STATE_DIRECTORY/dashboard-key (systemd) or ~/.local/state/pkghive-dashboard/dashboard-key
+  if path = System.get_env("PKGHIVE_DASHBOARD_KEY"), do: config(:pkghive_dashboard, :identity_path, path)
+  if name = System.get_env("PKGHIVE_DASHBOARD_NAME"), do: config(:pkghive_dashboard, :dashboard_name, name)
 end

@@ -19,6 +19,7 @@ defmodule PkgHiveDashboardWeb.Router do
       live "/packages", PackagesLive
       live "/vault", VaultLive
       live "/settings", SettingsLive
+      live "/access", AccessLive
     end
   end
 end

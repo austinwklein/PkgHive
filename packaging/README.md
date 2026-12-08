@@ -44,3 +44,20 @@ authority: clients pin certificates.
   blocked for a minute.
 - `[security] tls = false` turns TLS off for the whole hive (all nodes must match). The dashboard then refuses to send
   the token unless `PKGHIVE_ALLOW_PLAIN_CONTROL=1`.
+
+## Who may control a node
+
+A dashboard proves who it is with its own ed25519 key. It makes the key on first start and keeps it in a file only
+it can read (`/var/lib/pkghive-dashboard/dashboard-key` for the RPM).
+
+- **Same machine:** the dashboard sends the node's local control token along with its first request, and the node
+  adds its key at once. After that it signs its requests and the token is no longer used.
+- **Another machine:** pick the core in the menu at the top right of the dashboard, confirm its certificate
+  fingerprint (compare with `pkghive identity --fingerprint` on that machine) and press **Request access**. The
+  request waits until someone with access approves it, in any of these:
+  - the node's terminal screen: `pkghive settings`, the Dashboard access card (select a row, `a` approves, `x` denies or removes),
+  - `pkghive access` (`list`, `approve KEY`, `deny KEY`, `revoke KEY`; give at least the first 8 characters of the key),
+  - another dashboard that already has access (the Access page).
+- Keys and requests are kept in `access.json` in the node's state directory (mode 0600). The node re-reads it
+  when it changes, so no restart is needed.
+- Signed requests carry a timestamp and a one-time number, so a copied request cannot be replayed.

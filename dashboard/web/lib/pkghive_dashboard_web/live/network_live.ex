@@ -107,7 +107,7 @@ defmodule PkgHiveDashboardWeb.NetworkLive do
       )
 
     ~H"""
-    <Layouts.shell active={:network} snap={@snap} title="Network" sub={"Nodes discovered over mDNS · #{@me.ip}"} toast={@toast}>
+    <Layouts.shell active={:network} snap={@snap} title="Network" sub={"Nodes discovered over mDNS · #{@me.ip}"} toast={@toast} cores={@cores} core_confirm={@core_confirm}>
       <div class="grid cols-net">
         <div class="card map">
           <div class="map-h"><div><span class="eyebrow">Topology</span><div style="font-weight:800;font-size:20px;margin-top:4px">{@total} node{if @total != 1, do: "s"} · {@online} online</div></div>

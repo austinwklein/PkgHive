@@ -83,7 +83,7 @@ defmodule PkgHiveDashboardWeb.OverviewLive do
       )
 
     ~H"""
-    <Layouts.shell active={:overview} snap={@snap} title={greeting()} sub={"#{length(@snap.nodes)} node#{if length(@snap.nodes) != 1, do: "s"} in #{@snap.name} · #{@online} online"} toast={@toast}>
+    <Layouts.shell active={:overview} snap={@snap} title={greeting()} sub={"#{length(@snap.nodes)} node#{if length(@snap.nodes) != 1, do: "s"} in #{@snap.name} · #{@online} online"} toast={@toast} cores={@cores} core_confirm={@core_confirm}>
       <div class="grid cols-hero">
         <div class="hero" style="display:flex;flex-direction:column">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="eyebrow">Internet bandwidth saved · {@saved.label}</span><span class="chip">{@saved.delta}</span></div>

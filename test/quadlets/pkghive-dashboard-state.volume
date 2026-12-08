@@ -1,0 +1,5 @@
+[Unit]
+Description=PkgHive test dashboard identity key
+
+[Volume]
+VolumeName=pkghive-dashboard-state

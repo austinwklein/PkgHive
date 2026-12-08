@@ -5,8 +5,9 @@ import shutil
 
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
-from textual.widgets import Button, Footer, Header, Input, Label, Select, Static, Switch
+from textual.widgets import Button, DataTable, Footer, Header, Input, Label, Select, Static, Switch
 
+import pkghive_access
 import pkghive_cache
 import pkghive_config as config
 import pkghive_warm
@@ -22,6 +23,7 @@ class SettingsApp(App):
     TITLE = "PkgHive"
     SUB_TITLE = "Settings"
     BINDINGS = [("ctrl+s", "save", "Save"), ("ctrl+r", "reset", "Defaults"),
+                ("a", "approve", "Approve key"), ("x", "deny", "Deny or remove key"),
                 ("ctrl+q", "quit", "Quit")]
 
     CSS = """
@@ -34,6 +36,7 @@ class SettingsApp(App):
     .field { width: 30; }
     .help { width: 1fr; color: $text-muted; padding: 1 0 0 2; }
     #usage { text-style: bold; }
+    #access { height: 9; margin-top: 1; }
     #buttons { height: auto; align-horizontal: right; }
     #buttons Button { margin-left: 2; }
     """
@@ -41,6 +44,7 @@ class SettingsApp(App):
     def __init__(self):
         super().__init__()
         self.values = config.load()
+        self.access = pkghive_access.Access()
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -48,6 +52,11 @@ class SettingsApp(App):
             with Vertical(classes="card"):
                 yield Label("Package cache", classes="card-title")
                 yield Static(id="usage")
+            with Vertical(classes="card"):
+                yield Label("Dashboard access", classes="card-title")
+                yield Static("Dashboards that ask for access appear here. Select a row, then press a to approve it, "
+                             "or x to deny a request or remove a key that already has access.")
+                yield DataTable(id="access", cursor_type="row")
             for section, title in config.SECTION_TITLES.items():
                 with Vertical(classes="card"):
                     yield Label(title, classes="card-title")
@@ -77,6 +86,62 @@ class SettingsApp(App):
 
     def on_mount(self):
         self.refresh_usage()
+        table = self.query_one("#access", DataTable)
+        table.add_columns("State", "Name", "Fingerprint")
+        self.refresh_access()
+        self.set_interval(3, self.refresh_access)  # new requests show up while this screen is open
+
+    def refresh_access(self):
+        table = self.query_one("#access", DataTable)
+        listing = self.access.listing()
+        rows = [("waiting", r) for r in listing["pending"]] + [("allowed", r) for r in listing["keys"]]
+        want = [(r["key"], state) for state, r in rows]
+        have = [(k.value, table.get_row(k)[0]) for k in table.rows]
+        if want == have:
+            return
+        cursor = table.cursor_row
+        table.clear()
+        for state, r in rows:
+            table.add_row(state, r["name"], r["fingerprint"], key=r["key"])
+        if rows:
+            table.move_cursor(row=min(cursor, len(rows) - 1))
+
+    def _selected_key(self):
+        table = self.query_one("#access", DataTable)
+        if table.row_count == 0:
+            return None, None
+        row_key = table.coordinate_to_cell_key(table.cursor_coordinate).row_key
+        return row_key.value, table.get_row(row_key)[0]
+
+    def _decide(self, op):
+        key, state = self._selected_key()
+        if key is None:
+            self.notify("Nothing selected.", severity="warning")
+            return
+        try:
+            if op == "approve":
+                if state != "waiting":
+                    self.notify("That key already has access.", severity="warning")
+                    return
+                self.access.approve(key, by="terminal")
+                self.notify("Approved.")
+            elif state == "waiting":
+                self.access.deny(key)
+                self.notify("Denied.")
+            else:
+                self.access.revoke(key)
+                self.notify("Access removed.")
+        except pkghive_access.AccessError as e:
+            self.notify(str(e), severity="error")
+        except OSError as e:
+            self.notify(f"Could not write {self.access.path}: {e} (try sudo)", severity="error")
+        self.refresh_access()
+
+    def action_approve(self):
+        self._decide("approve")
+
+    def action_deny(self):
+        self._decide("deny")
 
     def refresh_usage(self):
         index = pkghive_cache.build_index()

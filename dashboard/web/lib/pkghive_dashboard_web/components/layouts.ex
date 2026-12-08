@@ -15,6 +15,8 @@ defmodule PkgHiveDashboardWeb.Layouts do
   attr :title, :string, required: true
   attr :sub, :string, required: true
   attr :toast, :any, default: nil
+  attr :cores, :map, default: %{active: nil, cores: []}
+  attr :core_confirm, :any, default: nil
   attr :snap, :map, required: true
   slot :inner_block, required: true
 
@@ -39,7 +41,7 @@ defmodule PkgHiveDashboardWeb.Layouts do
         <div class="search">Search packages or nodes…</div>
         <div class={["live", (@snap.mode == :demo || @snap.stale) && "off"]} title={@snap.error}><span class="dot"></span>{cond do @snap.stale -> "Offline"; @snap.mode == :demo -> "Demo"; true -> "Live" end}</div>
         <button class="iconbtn" id="themeBtn" aria-label="Appearance"><.icon name="palette" /></button>
-        <div class="avatar"></div>
+        <PkgHiveDashboardWeb.CoreMenu.menu cores={@cores} snap={@snap} confirm={@core_confirm} />
         <div class="pop" id="themePop" phx-update="ignore"></div>
       </div>
       <div :if={@snap.error} class="banner">{@snap.error}</div>

@@ -18,6 +18,10 @@ Volume=pkghive-node1-state.volume:/node1:ro
 Environment=PKGHIVE_CORE_CERT=/node1/tls/cert.pem
 Environment=PKGHIVE_CORE_TOKEN_FILE=/node1/control-token
 Environment=PKGHIVE_HIVE_NAME=TestHive
+# this dashboard's own ed25519 key: kept in a volume so it keeps its identity (and its access) across restarts
+Volume=pkghive-dashboard-state.volume:/dash
+Environment=PKGHIVE_DASHBOARD_KEY=/dash/dashboard-key
+Environment=PKGHIVE_DASHBOARD_NAME=test dashboard
 Exec=sh -c "until [ -s /node1/tls/cert.pem ] && [ -s /node1/control-token ]; do echo waiting for node 1 to create its TLS certificate and control token in the node1 state volume; sleep 10; done; mix local.hex --force && mix local.rebar --force && mix deps.get && mix phx.server"
 # no PublishPort: the reverse proxy route is the way in (add "PublishPort=4000:4000" back for direct http://host:4000)
 

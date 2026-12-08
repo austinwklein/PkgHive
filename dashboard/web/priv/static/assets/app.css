@@ -44,3 +44,25 @@ button.pill,button.chip,.seg button,button.range{font-family:inherit}
   .map{overflow:hidden}
   .avatar{display:none}
 }
+
+/* core menu (top right) */
+.coremenu{position:relative}
+.coremenu>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);cursor:pointer;font-weight:700;font-size:13px;white-space:nowrap}
+.coremenu>summary::-webkit-details-marker{display:none}
+.cm-dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.cm-dot[data-state=approved]{background:#2fcf7f}.cm-dot[data-state=pending]{background:#e8b03a}.cm-dot[data-state=offline]{background:#e5584f}
+.cm-caret{color:var(--muted);font-size:11px}
+.cm-pop{position:absolute;right:0;top:calc(100% + 8px);width:340px;max-width:92vw;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:12px;z-index:40}
+.cm-head{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:10px 4px 6px}
+.cm-head:first-child{margin-top:2px}
+.cm-row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.cm-pick{flex:1;text-align:left;background:none;border:0;padding:8px 6px;border-radius:10px;color:var(--ink);font-family:inherit;cursor:pointer;display:flex;flex-direction:column;min-width:0}
+.cm-pick:disabled{cursor:default}
+.cm-pick b{font-size:13.5px}.cm-pick small{color:var(--muted);font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+.cm-note{font-size:12.5px;color:var(--muted);margin:6px 4px}.cm-note.warn{color:var(--bad-fg)}
+.cm-action{margin:8px 4px}
+.cm-add{display:flex;gap:8px}.cm-add input{flex:1;min-width:0;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit}
+.cm-confirm{margin-top:12px;padding:12px;border-radius:12px;background:var(--soft)}
+.cm-fp{font-size:12px;margin:8px 0;word-break:break-all}
+.cm-confirm .pill{margin-right:6px;margin-top:6px}
+button.chip{border:0;font-family:inherit;cursor:pointer}

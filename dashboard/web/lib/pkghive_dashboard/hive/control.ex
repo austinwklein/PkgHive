@@ -12,7 +12,9 @@ defmodule PkgHiveDashboard.Hive.Control do
     cfg = Application.get_env(:pkghive_dashboard, :hive, [])
 
     Application.get_env(:pkghive_dashboard, :control_fun) != nil or
-      (is_binary(cfg[:core_url]) and is_binary(cfg[:core_token]) and Client.secure?(cfg[:core_url], cfg))
+      (is_binary(cfg[:core_url]) and Client.secure?(cfg[:core_url], cfg) and
+         (Client.signing?(cfg[:core_url]) or
+            (is_binary(cfg[:core_token]) and cfg[:core_url] == (cfg[:token_url] || cfg[:core_url]))))
   end
 
   @doc "{:ok, map} | {:error, message}"

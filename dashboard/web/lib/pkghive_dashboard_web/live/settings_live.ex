@@ -163,7 +163,7 @@ defmodule PkgHiveDashboardWeb.SettingsLive do
   def render(assigns) do
     assigns = assign(assigns, pv: View.preview(assigns.snap, assigns.s), all_releases: @all_releases, preset_labels: @preset_labels, dirty: assigns.s != assigns.saved)
     ~H"""
-    <Layouts.shell active={:settings} title="Settings" sub="Read from the node · Save writes them on the node when control is set up" snap={@snap} toast={@toast}>
+    <Layouts.shell active={:settings} title="Settings" sub="Read from the node · Save writes them on the node when control is set up" snap={@snap} toast={@toast} cores={@cores} core_confirm={@core_confirm}>
       <div class="grid cols-set" style="align-items:start">
         <div class="grid">
           <div class="card"><h3>Appearance <small>saved in this browser</small></h3><div id="appearance" phx-update="ignore"></div></div>

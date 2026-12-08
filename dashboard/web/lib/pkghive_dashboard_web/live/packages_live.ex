@@ -26,7 +26,7 @@ defmodule PkgHiveDashboardWeb.PackagesLive do
     assigns = assign(assigns, m: m, cols: length(m.nodes))
 
     ~H"""
-    <Layouts.shell active={:packages} snap={@snap} title="Packages" sub="What each node holds, compared with the newest version in the hive" toast={@toast}>
+    <Layouts.shell active={:packages} snap={@snap} title="Packages" sub="What each node holds, compared with the newest version in the hive" toast={@toast} cores={@cores} core_confirm={@core_confirm}>
       <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center">
         <button :for={{k, l} <- [all: "All #{@m.counts.all}", upgradable: "Upgradable #{@m.counts.upgradable}", lan: "On LAN or vault #{@m.counts.lan}", mirror: "Mirror only #{@m.counts.mirror}"]} class={["pill", k != @filter && "ghost"]} phx-click="filter" phx-value-f={k}>{l}</button>
         <div class="sp"></div>

@@ -11,7 +11,7 @@ defmodule PkgHiveDashboardWeb.VaultLive do
     assigns = assign(assigns, v: View.vault(assigns.snap), now: System.system_time(:second))
 
     ~H"""
-    <Layouts.shell active={:vault} snap={@snap} title="Vault" sub="An archive contributor keeps older package versions for the whole hive." toast={@toast}>
+    <Layouts.shell active={:vault} snap={@snap} title="Vault" sub="An archive contributor keeps older package versions for the whole hive." toast={@toast} cores={@cores} core_confirm={@core_confirm}>
       <div :if={!@v} class="card"><h3>No vault in this hive</h3>
         <div class="note">The Vault is an optional plugin. Run it on an always-on server so older versions stay available after mirrors drop them.<br /><br />
           On a node: <span class="mono">dnf install pkghive-vault</span> (or set <span class="mono">[vault] enabled = true</span> in its config) and restart <b>pkghive serve</b>. It shows up here within a few seconds.</div></div>

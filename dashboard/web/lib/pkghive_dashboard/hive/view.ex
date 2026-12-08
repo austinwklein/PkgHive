@@ -96,6 +96,13 @@ defmodule PkgHiveDashboard.Hive.View do
   defp done_text("prune", res) when is_map(res), do: "done"
   defp done_text(_, _), do: "done"
 
+  @doc "Peers of the core that speak TLS, are online, and are not a core this dashboard already knows."
+  def core_candidates(snap, known_urls) do
+    snap.nodes
+    |> Enum.filter(&(&1.role != :self and &1.on and &1.tls and is_binary(&1.fp) and &1.base not in known_urls))
+    |> Enum.map(&%{url: &1.base, fp: &1.fp, name: label(&1)})
+  end
+
   # ---------- overview ----------
   @ranges %{w1: {7, "7 days"}, m1: {30, "30 days"}, m3: {90, "90 days"}, all: {nil, "all time"}}
 
