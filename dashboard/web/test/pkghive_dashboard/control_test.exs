@@ -32,9 +32,9 @@ defmodule PkgHiveDashboard.ControlTest do
       stub(self())
       assert Control.available?()
       {:ok, lv, _} = live(conn, "/")
-      assert lv |> element("button", "Fetch from peers") |> render_click() =~ "Fetching pending upgrades"
+      assert lv |> element("button", "Fetch from peers") |> render_click() =~ "fetching pending upgrades"
       assert_received {:control, "upgrade", %{}}
-      assert lv |> element("button", "Prune now") |> render_click() =~ "Pruning the cache"
+      assert lv |> element("button", "Prune now") |> render_click() =~ "pruning the cache"
       assert_received {:control, "prune", %{}}
     end
 
