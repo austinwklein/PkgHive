@@ -54,7 +54,6 @@ if config_env() == :prod do
   host = System.get_env("PHX_HOST") || "example.com"
   port = System.get_env("PORT", "4000")
 
-  config :pkghive_dashboard, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
   config :pkghive_dashboard, PkgHiveDashboardWeb.Endpoint,
     url: [host: host, port: String.to_integer(System.get_env("PHX_URL_PORT", port)), scheme: System.get_env("PHX_SCHEME", "http")],

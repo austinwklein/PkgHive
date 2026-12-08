@@ -9,7 +9,6 @@ defmodule PkgHiveDashboard.Application do
   def start(_type, _args) do
     children = [
       PkgHiveDashboardWeb.Telemetry,
-      {DNSCluster, query: Application.get_env(:pkghive_dashboard, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: PkgHiveDashboard.PubSub},
       {PkgHiveDashboard.Hive, []},
       # Start a worker by calling: PkgHiveDashboard.Worker.start_link(arg)
