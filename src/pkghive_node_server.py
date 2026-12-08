@@ -199,6 +199,10 @@ def _warm_job(use_mirror):
     return pkghive_warm.run_once(peer_targets(), cfg)
 
 
+# Settings read once at start: changing them only takes effect after a restart
+RESTART_KEYS = {("sharing", "port"), ("security", "tls"), ("vault", "enabled")}
+
+
 def handle_control(action, body):
     """Run one authenticated control action. Returns (http_status, json_object)."""
     if action == "upgrade":  # fetch pending upgrades from peers only
@@ -213,13 +217,15 @@ def handle_control(action, body):
         clean, errors = pkghive_control.validate_settings(body.get("settings"))
         if errors or not clean:
             return 400, {"error": "; ".join(errors) or "no settings given"}
+        before = pkghive_config.load()
         try:
             cfg = pkghive_control.apply_settings(clean)
         except OSError as e:
             return 500, {"error": f"could not write {pkghive_config.CONFIG_PATH}: {e}"}
         print(f"[control] settings changed: {sorted((s, k) for s, t in clean.items() for k in t)}", flush=True)
         return 200, {"ok": True, "settings": cfg, "restart_needed": sorted(
-            f"{s}.{k}" for s, t in clean.items() for k in t if (s, k) in (("sharing", "port"), ("security", "tls")))}
+            f"{s}.{k}" for s, t in clean.items() for k, v in t.items()
+            if (s, k) in RESTART_KEYS and before[s][k] != v)}
     else:
         return 404, {"error": f"unknown action '{action[:40]}'"}
     print(f"[control] {action} {'started' if started else 'already running'}", flush=True)
