@@ -19,6 +19,9 @@ defmodule PkgHiveDashboard.Hive do
   def subscribe, do: Phoenix.PubSub.subscribe(PkgHiveDashboard.PubSub, @topic)
   def refresh, do: GenServer.cast(__MODULE__, :poll)
 
+  @doc "Point the poller at another core (the dashboard shows one core at a time)."
+  def use_core(url), do: GenServer.call(__MODULE__, {:use_core, url})
+
   @doc "Replace the snapshot (used by tests) and tell every page."
   def put_snapshot(snap), do: GenServer.call(__MODULE__, {:put, snap})
 
@@ -33,6 +36,14 @@ defmodule PkgHiveDashboard.Hive do
 
   @impl true
   def handle_call(:snapshot, _from, state), do: {:reply, state.snap, state}
+
+  def handle_call({:use_core, url}, _from, state) do
+    cfg = Map.put(state.cfg, :core_url, url)
+    snap = Demo.snapshot(state.name, "Connecting to #{url}…")
+    broadcast(snap)
+    send(self(), :poll)
+    {:reply, :ok, %{state | cfg: cfg, snap: snap, tick: 0}}
+  end
 
   def handle_call({:put, snap}, _from, state) do
     broadcast(snap)
@@ -60,7 +71,7 @@ defmodule PkgHiveDashboard.Hive do
           e -> {:crash, Exception.message(e)}
         end
 
-      send(parent, {:polled, result})
+      send(parent, {:polled, url, result})
     end)
 
     {:noreply, %{state | busy: true}}
@@ -68,7 +79,13 @@ defmodule PkgHiveDashboard.Hive do
 
   def handle_info(:poll, state), do: {:noreply, state}
 
-  def handle_info({:polled, result}, state) do
+  # the person switched cores while this poll was running: drop its answer and poll the new one
+  def handle_info({:polled, url, _result}, %{cfg: %{core_url: current}} = state) when url != current do
+    send(self(), :poll)
+    {:noreply, %{state | busy: false}}
+  end
+
+  def handle_info({:polled, _url, result}, state) do
     snap =
       case {result, state.snap} do
         {{:ok, snap}, _} -> snap

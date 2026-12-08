@@ -11,6 +11,7 @@ defmodule PkgHiveDashboard.Application do
       PkgHiveDashboardWeb.Telemetry,
       {Phoenix.PubSub, name: PkgHiveDashboard.PubSub},
       {PkgHiveDashboard.Hive, []},
+      {PkgHiveDashboard.Cores, []},
       # Start a worker by calling: PkgHiveDashboard.Worker.start_link(arg)
       # {PkgHiveDashboard.Worker, arg},
       # Start to serve requests, typically the last entry

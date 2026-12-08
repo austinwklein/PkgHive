@@ -29,21 +29,84 @@ defmodule PkgHiveDashboard.Hive.Client do
       base != cfg[:core_url] ->
         {:error, "Control actions only go to the core node."}
 
-      is_nil(cfg[:core_token]) ->
-        {:error, "No control token is configured (PKGHIVE_CORE_TOKEN_FILE)."}
-
       not secure?(base, cfg) ->
-        {:error, "Refusing to send the token without TLS and a pinned certificate (PKGHIVE_CORE_CERT)."}
+        {:error, "Refusing to send credentials without TLS and a pinned certificate."}
 
       true ->
-        request = {String.to_charlist(base <> path),
-                   [{~c"authorization", String.to_charlist("Bearer " <> cfg[:core_token])}],
-                   ~c"application/json", Jason.encode!(payload)}
+        json = Jason.encode!(payload)
 
-        case :httpc.request(:post, request, http_opts(base, timeout), body_format: :binary) do
-          {:ok, {{_, code, _}, _h, body}} -> reply(code, decode(body))
-          {:error, reason} -> {:error, "Could not reach the node: #{inspect(reason)}"}
+        case auth_headers(base, path, json, cfg) do
+          {:ok, headers} -> send_post(base, path, headers, json, timeout)
+          {:error, _} = error -> error
         end
+    end
+  end
+
+  @doc "Ask a core for access. The local control token rides along only for the core it belongs to."
+  def request_access(base, key, name, timeout \\ 5000) do
+    cfg = Application.get_env(:pkghive_dashboard, :hive, [])
+    headers = if bearer?(base, cfg), do: [bearer(cfg)], else: []
+    send_post(base, "/access/request", headers, Jason.encode!(%{key: key, name: name}), timeout)
+  end
+
+  @doc "What the core says about this dashboard key: \"approved\", \"pending\" or \"unknown\"."
+  def access_state(base, key) do
+    case get(base, "/access/state?key=" <> key, 4000) do
+      {:ok, %{"state" => state}} when state in ["approved", "pending", "unknown"] -> {:ok, state}
+      _ -> :error
+    end
+  end
+
+  @doc """
+  The certificate a node presents, without trusting it. Used once, to show its fingerprint so a person
+  can confirm it before it is pinned. {:ok, der} | {:error, reason}.
+  """
+  def peek_cert("https://" <> rest) do
+    {host, port} =
+      case String.split(rest |> String.split("/") |> hd(), ":") do
+        [h, p] -> {h, String.to_integer(p)}
+        [h] -> {h, 443}
+      end
+
+    opts = [verify: :verify_none, server_name_indication: :disable, active: false]
+
+    case :ssl.connect(String.to_charlist(host), port, opts, 4000) do
+      {:ok, socket} ->
+        result = :ssl.peercert(socket)
+        :ssl.close(socket)
+        result
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  def peek_cert(_), do: {:error, :not_https}
+
+  @doc "sha256 of a DER certificate, lowercase hex (what nodes advertise as `fp`)."
+  def fingerprint(der), do: :crypto.hash(:sha256, der) |> Base.encode16(case: :lower)
+
+  @doc "True when this dashboard may sign requests for `base` (the core approved its key)."
+  def signing?(base), do: base in Application.get_env(:pkghive_dashboard, :signing_for, [])
+
+  defp auth_headers(base, path, json, cfg) do
+    cond do
+      signing?(base) -> {:ok, PkgHiveDashboard.Identity.sign_headers("POST", path, json)}
+      bearer?(base, cfg) -> {:ok, [bearer(cfg)]}
+      true -> {:error, "This dashboard does not have access to that core yet. Request access from the core menu."}
+    end
+  end
+
+  # the token only ever goes to the pinned core it belongs to
+  defp bearer?(base, cfg), do: is_binary(cfg[:core_token]) and base == cfg[:core_url] and base == (cfg[:token_url] || cfg[:core_url])
+  defp bearer(cfg), do: {~c"authorization", String.to_charlist("Bearer " <> cfg[:core_token])}
+
+  defp send_post(base, path, headers, json, timeout) do
+    request = {String.to_charlist(base <> path), headers, ~c"application/json", json}
+
+    case :httpc.request(:post, request, http_opts(base, timeout), body_format: :binary) do
+      {:ok, {{_, code, _}, _h, body}} -> reply(code, decode(body))
+      {:error, reason} -> {:error, "Could not reach the node: #{inspect(reason)}"}
     end
   end
 
@@ -57,7 +120,7 @@ defmodule PkgHiveDashboard.Hive.Client do
   end
 
   defp reply(code, {:ok, map}) when code in 200..299, do: {:ok, map}
-  defp reply(401, _), do: {:error, "The node rejected the token."}
+  defp reply(401, _), do: {:error, "The node rejected this dashboard (wrong token, or its key is not approved)."}
   defp reply(429, _), do: {:error, "The node is blocking this address after failed attempts. Try again in a minute."}
   defp reply(409, _), do: {:error, "That job is already running on the node."}
   defp reply(_, {:ok, %{"error" => e}}) when is_binary(e), do: {:error, e}
