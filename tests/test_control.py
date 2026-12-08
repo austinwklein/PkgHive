@@ -83,7 +83,8 @@ class Settings(unittest.TestCase):
             cfg = c.apply_settings(clean, path)
             self.assertEqual(cfg["storage"]["max_versions"], 6)
             self.assertEqual(config.load(path)["storage"]["max_versions"], 6)
-            self.assertIn('rack', open(path).read())
+            with open(path) as f:
+                self.assertIn('rack', f.read())
 
 
 class JobsTest(unittest.TestCase):

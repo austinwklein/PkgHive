@@ -11,6 +11,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 import pkghive_tls as t  # noqa: E402
 
 
+class QuietServer(http.server.ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        pass  # clients that hang up on purpose (wrong fingerprint) are expected
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         body = b"hello"
@@ -33,11 +38,11 @@ class Tls(unittest.TestCase):
         cls.dir = tempfile.mkdtemp()
         cls.cert, cls.key, cls.fp = t.ensure_identity("abcdef123456", "testhost", "127.0.0.1", cls.dir)
         ctx = t.server_context(cls.cert, cls.key)
-        cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        cls.server = QuietServer(("127.0.0.1", 0), Handler)
         cls.server.socket = ctx.wrap_socket(cls.server.socket, server_side=True)
         cls.port = cls.server.server_address[1]
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
-        cls.plain = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        cls.plain = QuietServer(("127.0.0.1", 0), Handler)
         cls.plain_port = cls.plain.server_address[1]
         threading.Thread(target=cls.plain.serve_forever, daemon=True).start()
 
@@ -45,6 +50,8 @@ class Tls(unittest.TestCase):
     def tearDownClass(cls):
         cls.server.shutdown()
         cls.plain.shutdown()
+        cls.server.server_close()
+        cls.plain.server_close()
         shutil.rmtree(cls.dir, ignore_errors=True)
 
     def test_identity_is_stable_and_private(self):
