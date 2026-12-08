@@ -2,5 +2,5 @@
 # Build once:  podman build -t localhost/pkghive-node:dev -f test/Containerfile .
 FROM registry.fedoraproject.org/fedora:45
 RUN dnf install -y python3 python3-pip zstd zchunk openssl iproute procps-ng && dnf clean all \
- && pip install --no-cache-dir zeroconf requests textual
+ && pip install --no-cache-dir zeroconf requests textual cryptography
 WORKDIR /opt/pkghive

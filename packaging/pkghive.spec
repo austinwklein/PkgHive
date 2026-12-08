@@ -41,6 +41,7 @@ Summary:        PkgHive node: share and reuse cached RPMs on the LAN
 BuildArch:      noarch
 Requires:       python3 >= 3.11
 Requires:       python3-zeroconf
+Requires:       python3-cryptography
 Requires:       python3-textual
 Requires:       zchunk
 Requires:       rpm
@@ -125,7 +126,7 @@ mix release pkghive_dashboard --path %{_builddir}/dashboard-release --overwrite
 %install
 install -d %{buildroot}%{_bindir} %{buildroot}%{_datadir}/pkghive
 install -m 0755 src/pkghive %{buildroot}%{_bindir}/pkghive
-for f in cache config control identity node_info node_search node_server plugins prune stats tls tui upgrade warm; do
+for f in access cache config control identity node_info node_search node_server plugins prune stats tls tui upgrade warm; do
     install -m 0644 src/pkghive_$f.py %{buildroot}%{_datadir}/pkghive/
 done
 install -m 0644 src/pkghive_vault.py %{buildroot}%{_datadir}/pkghive/
@@ -183,6 +184,7 @@ fi
 %doc README.md
 %{_bindir}/pkghive
 %dir %{_datadir}/pkghive
+%{_datadir}/pkghive/pkghive_access.py
 %{_datadir}/pkghive/pkghive_cache.py
 %{_datadir}/pkghive/pkghive_control.py
 %{_datadir}/pkghive/pkghive_identity.py

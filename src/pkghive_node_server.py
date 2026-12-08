@@ -7,6 +7,7 @@ PkgHive Node Server
 - Runs until interrupted; shuts down cleanly.
 """
 
+from urllib.parse import parse_qs, urlparse
 import json
 import os
 import socket
@@ -19,6 +20,7 @@ import shutil
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zeroconf import Zeroconf, ServiceInfo, ServiceBrowser
 
+import pkghive_access
 import pkghive_cache
 import pkghive_config
 import pkghive_control
@@ -42,6 +44,8 @@ NODE = {"id": "", "name": "", "host": "", "ip": "", "port": 0, "tags": {},
         "tls": False, "fp": "", "token": ""}
 JOBS = pkghive_control.Jobs()
 RATE = pkghive_control.RateLimit()
+RATE_REQ = pkghive_control.RateLimit(limit=10)   # every access request counts, wanted or not
+ACCESS = pkghive_access.Access()
 
 
 # ------------------- Utilities -------------------
@@ -122,6 +126,7 @@ def build_status():
         "stats": pkghive_stats.summary(),
         "tls": {"enabled": NODE["tls"], "fingerprint": NODE["fp"]},
         "jobs": JOBS.snapshot(),
+        "access": {"pending": ACCESS.pending_count()},
         "warming": {"enabled": cfg["warming"]["enabled"], "schedule": cfg["warming"]["schedule"],
                     **pkghive_warm.status()},
     }
@@ -213,6 +218,8 @@ def handle_control(action, body):
         started = JOBS.start("prune", lambda: pkghive_prune.run(log=lambda *_: None))
     elif action == "refresh":
         started = JOBS.start("refresh", lambda: refresh_upgrades() or {"items": len(UPGRADES["items"])})
+    elif action == "access":
+        return handle_access(body)
     elif action == "config":
         clean, errors = pkghive_control.validate_settings(body.get("settings"))
         if errors or not clean:
@@ -231,6 +238,25 @@ def handle_control(action, body):
     print(f"[control] {action} {'started' if started else 'already running'}", flush=True)
     return (202 if started else 409), {"ok": started, "action": action,
                                        "error": None if started else "already running"}
+
+
+def handle_access(body):
+    """list, approve, deny or revoke dashboard keys. Returns (http_status, json_object)."""
+    op, key = body.get("op", "list"), body.get("key")
+    try:
+        if op == "approve":
+            ACCESS.approve(key, by=body.get("by") or "dashboard")
+        elif op == "deny":
+            ACCESS.deny(key)
+        elif op == "revoke":
+            ACCESS.revoke(key)
+        elif op != "list":
+            return 400, {"error": "op must be list, approve, deny or revoke"}
+    except pkghive_access.AccessError as e:
+        return 404, {"error": str(e)}
+    if op != "list":
+        print(f"[access] {op} {str(key)[:12]}", flush=True)
+    return 200, {"ok": True, **ACCESS.listing()}
 
 
 # ------------------- HTTP Server -------------------
@@ -281,31 +307,79 @@ class ManifestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _read_json(self, limit):
+        """The request body as (raw bytes, object). Sends the error reply and returns None on a bad body."""
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            self._json({"error": "bad Content-Length"}, 400)
+            return None
+        if length > limit:
+            self._json({"error": "request too large"}, 413)
+            return None
+        raw = self.rfile.read(length) if length else b""
+        try:
+            body = json.loads(raw or b"{}")
+        except ValueError:
+            self._json({"error": "body must be JSON"}, 400)
+            return None
+        if not isinstance(body, dict):
+            self._json({"error": "body must be a JSON object"}, 400)
+            return None
+        return raw, body
+
+    def _access_request(self):
+        """POST /access/request: a dashboard asks to be trusted. Open to anyone, rate limited, grants nothing
+        by itself unless the request also carries the local control token."""
+        who = self.client_address[0]
+        if not RATE_REQ.allowed(who):
+            return self._json({"error": "too many requests, try again later"}, 429)
+        RATE_REQ.fail(who)
+        parsed = self._read_json(4096)
+        if parsed is None:
+            return
+        body = parsed[1]
+        trusted = pkghive_control.check(self.headers.get("Authorization", ""), NODE["token"])
+        try:
+            state = ACCESS.request(body.get("key"), body.get("name"), who, trusted)
+        except pkghive_access.AccessError as e:
+            return self._json({"error": str(e)}, 400)
+        print(f"[access] request from {who} ({pkghive_access.clean_name(body.get('name'))}): {state}", flush=True)
+        self._json({"state": state, "node": NODE["name"]}, 200)
+
+    def _authenticate(self, path, raw):
+        """Who is calling a control endpoint: a dashboard's key name, 'token', or None (reply already counted)."""
+        h = self.headers
+        who = self.client_address[0]
+        if h.get("X-PkgHive-Key"):
+            entry, why = ACCESS.verify("POST", path, h.get("X-PkgHive-Key"), h.get("X-PkgHive-Time"),
+                                       h.get("X-PkgHive-Nonce"), h.get("X-PkgHive-Signature"), raw)
+            if entry:
+                return entry.get("name", "dashboard")
+        else:
+            why = "bad or missing token"
+            if pkghive_control.check(h.get("Authorization", ""), NODE["token"]):
+                return "token"
+        RATE.fail(who)
+        print(f"[control] rejected request from {who}: {why}", flush=True)
+        return None
+
     def do_POST(self):
         path = self.path.split("?", 1)[0]
+        if path == "/access/request":
+            return self._access_request()
         if not path.startswith("/control/"):
             self.send_response(404)
             self.end_headers()
             return
-        who = self.client_address[0]
-        if not RATE.allowed(who):
+        if not RATE.allowed(self.client_address[0]):
             return self._json({"error": "too many failed attempts, try again later"}, 429)
-        if not pkghive_control.check(self.headers.get("Authorization", ""), NODE["token"]):
-            RATE.fail(who)
-            print(f"[control] rejected request from {who}: bad or missing token", flush=True)
+        parsed = self._read_json(65536)
+        if parsed is None:
+            return
+        raw, body = parsed
+        if self._authenticate(path, raw) is None:
             return self._json({"error": "unauthorized"}, 401)
-        try:
-            length = int(self.headers.get("Content-Length") or 0)
-        except ValueError:
-            return self._json({"error": "bad Content-Length"}, 400)
-        if length > 65536:
-            return self._json({"error": "request too large"}, 413)
-        try:
-            body = json.loads(self.rfile.read(length) or b"{}")
-        except ValueError:
-            return self._json({"error": "body must be JSON"}, 400)
-        if not isinstance(body, dict):
-            return self._json({"error": "body must be a JSON object"}, 400)
         code, obj = handle_control(path[len("/control/"):], body)
         self._json(obj, code)
 
@@ -320,6 +394,10 @@ class ManifestHandler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         if path.startswith("/blob/"):
             self._blob(send_body=True)
+        elif path == "/access/state":
+            key = parse_qs(urlparse(self.path).query).get("key", [""])[0]
+            state = ACCESS.state(key)
+            self._json({"state": state})
         elif path == "/status":
             self._json(build_status())
         elif path == "/peers":
