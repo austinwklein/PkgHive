@@ -11,3 +11,5 @@ ImageTag=localhost/pkghive-client:dev
 # Built straight from GitHub: no checkout needed on this machine
 SetWorkingDirectory=https://github.com/austinwklein/PkgHive.git#main
 File=packaging/client/Containerfile
+# Always rebuild every layer: the install step must see the repository as it is now, not a cached copy of an older one.
+PodmanArgs=--no-cache

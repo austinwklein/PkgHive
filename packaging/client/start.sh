@@ -1,10 +1,12 @@
 #!/bin/bash
 # Test client entrypoint: update PkgHive from the private repo, run the node and the dashboard,
 # and show both logs. No systemd in a container, so the services are started by hand here.
+# PID 1 ignores signals it has no handler for: stop everything we started when asked to stop
+trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM INT
 LOG=/var/log
 touch $LOG/pkghive-node.log $LOG/pkghive-dashboard.log
 echo "[client] updating PkgHive from the private repo"
-dnf upgrade --refresh -y 'pkghive*' || echo "[client] upgrade failed, continuing with what is installed"
+dnf upgrade --refresh -y 'pkghive*' || echo "[client] could not reach the repository from inside this container; running the packages baked into the image ($(rpm -q pkghive-core))"
 [ -s /etc/pkghive/control-token ] || (umask 077; openssl rand -hex 32 > /etc/pkghive/control-token)
 
 pkghive serve >> $LOG/pkghive-node.log 2>&1 &
@@ -19,7 +21,7 @@ set -a; . /etc/pkghive/dashboard.env; set +a
 # this container always talks to its own node over TLS, whatever an older dashboard.env says
 export PKGHIVE_CORE_URL=https://127.0.0.1:5000 PKGHIVE_CORE_CERT=/var/lib/pkghive/tls/cert.pem
 # systemd would pass the token as a credential; here it is read straight from the file
-STATE_DIRECTORY=/var/lib/pkghive PKGHIVE_DASHBOARD_NAME="dashboard on $(hostname)" \
+STATE_DIRECTORY=/var/lib/pkghive PKGHIVE_DASHBOARD_NAME="dashboard on ${HOSTNAME:-client}" \
 PKGHIVE_CORE_TOKEN_FILE=/etc/pkghive/control-token PHX_SERVER=true RELEASE_DISTRIBUTION=none \
     RELEASE_TMP=/tmp HOME=/tmp \
     /usr/lib/pkghive-dashboard/bin/pkghive_dashboard start >> $LOG/pkghive-dashboard.log 2>&1 &
@@ -58,4 +60,6 @@ PY
 }
 
 (summary) &
-exec tail -F $LOG/pkghive-node.log $LOG/pkghive-dashboard.log
+# tail is the foreground process; forward the stop signal so the container stops at once instead of after a kill
+tail -F $LOG/pkghive-node.log $LOG/pkghive-dashboard.log &
+wait

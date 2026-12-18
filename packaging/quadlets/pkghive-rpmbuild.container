@@ -17,7 +17,7 @@ HealthInterval=5s
 HealthRetries=1
 # Build on start, say how it went, then stay up so the log can be read. Restart this unit to build again.
 Entrypoint=/bin/bash
-Exec=-c "/usr/local/bin/build-repo && echo '[build] finished OK' || echo '[build] FAILED, see above'; echo '[build] idle: restart this unit to build again'; exec sleep infinity"
+Exec=-c "/usr/local/bin/build-repo && echo '[build] finished OK' || echo '[build] FAILED, see above'; echo '[build] idle: restart this unit to build again'; trap 'exit 0' TERM INT; sleep infinity & wait"
 
 [Service]
 
