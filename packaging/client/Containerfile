@@ -1,5 +1,5 @@
 # Throw-away Fedora client for testing installs from the private PkgHive repo.
-# pkghive-full is installed at build time (needs the repo reachable then), and the start script
+# pkghive-dashboard (core + dashboard) is installed at build time (needs the repo reachable then), and the start script
 # upgrades it to the newest build every time the container starts.
 FROM registry.fedoraproject.org/fedora:45
 # Where the repository is served from, as seen from inside a container (a container cannot reach its own host by the
@@ -7,7 +7,8 @@ FROM registry.fedoraproject.org/fedora:45
 ARG REPO_BASEURL=http://host.containers.internal:8090
 COPY packaging/client/pkghive.repo /etc/yum.repos.d/pkghive.repo
 RUN sed -i "s|@BASEURL@|$REPO_BASEURL|g" /etc/yum.repos.d/pkghive.repo
-RUN dnf install -y procps-ng iproute iputils pkghive-full && dnf clean all
+# Core + dashboard only (no vault), no weak dependencies and no docs: the smaller the install, the faster this build.
+RUN dnf install -y --setopt=install_weak_deps=False --setopt=tsflags=nodocs procps-ng iproute iputils pkghive-dashboard && dnf clean all
 COPY packaging/client/start.sh /usr/local/bin/pkghive-client-start
 RUN chmod 0755 /usr/local/bin/pkghive-client-start
 CMD ["/usr/local/bin/pkghive-client-start"]

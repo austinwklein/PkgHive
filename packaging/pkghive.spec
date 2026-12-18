@@ -11,7 +11,8 @@
 %bcond_without dashboard
 
 # The dashboard is an Elixir release without a bundled Erlang: it uses the system one
-# (Requires: erlang), so everything here is architecture independent.
+# (it Requires the Erlang pieces it uses, not the whole `erlang` metapackage: that one pulls in the wx GUI toolkit,
+# GTK, audio libraries and so on, about 450 packages), so everything here is architecture independent.
 %global debug_package %{nil}
 
 Name:           pkghive
@@ -71,7 +72,20 @@ architecture and repository. Meant for an always-on server. Enable it in
 %package -n pkghive-plugin-dashboard
 Summary:        PkgHive dashboard: web UI for the hive
 Requires:       pkghive-core = %{version}-%{release}
-Requires:       erlang
+# The OTP applications the release needs at run time (kernel, stdlib, compiler for Elixir itself; crypto, ssl,
+# public_key, asn1 for TLS; inets for the HTTP client; runtime_tools and sasl that releases start with).
+# If a release ever fails to boot with "application X not found", add erlang-X here.
+Requires:       erlang-erts
+Requires:       erlang-kernel
+Requires:       erlang-stdlib
+Requires:       erlang-compiler
+Requires:       erlang-crypto
+Requires:       erlang-ssl
+Requires:       erlang-public_key
+Requires:       erlang-asn1
+Requires:       erlang-inets
+Requires:       erlang-runtime_tools
+Requires:       erlang-sasl
 Requires(post): openssl
 %{?systemd_requires}
 
