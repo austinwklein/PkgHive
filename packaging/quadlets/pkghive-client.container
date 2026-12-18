@@ -8,8 +8,6 @@ HostName=client1
 Network=hive.network
 # also on the reverse proxy network: add a route pkghive.quadrunner.ajklein -> this unit, port 4000, HTTPS on
 Network=quadrunner-proxy.network
-# the repository is served on this machine under this name; containers on these networks do not resolve it by themselves
-AddHost=quadrunner.ajklein:host-gateway
 Environment=PHX_HOST=pkghive.quadrunner.ajklein
 Environment=PHX_SCHEME=https
 Environment=PHX_URL_PORT=443

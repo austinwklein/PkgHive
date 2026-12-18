@@ -13,4 +13,4 @@ SetWorkingDirectory=https://github.com/austinwklein/PkgHive.git#main
 File=packaging/client/Containerfile
 # Always rebuild every layer: the install step must see the repository as it is now, not a cached copy of an older one.
 PodmanArgs=--no-cache
-PodmanArgs=--build-arg=REPO_BASEURL=http://quadrunner.ajklein:8090
+PodmanArgs=--build-arg=REPO_BASEURL=http://host.containers.internal:8090

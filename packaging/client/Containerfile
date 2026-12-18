@@ -2,8 +2,9 @@
 # pkghive-full is installed at build time (needs the repo reachable then), and the start script
 # upgrades it to the newest build every time the container starts.
 FROM registry.fedoraproject.org/fedora:45
-# Where the repository is served from, as seen from this machine. Passed by the .build unit (--build-arg).
-ARG REPO_BASEURL=http://quadrunner.ajklein:8090
+# Where the repository is served from, as seen from inside a container (a container cannot reach its own host by the
+# host's LAN name). Passed by the .build unit (--build-arg). Machines outside the VM use the published pkghive.repo.
+ARG REPO_BASEURL=http://host.containers.internal:8090
 COPY packaging/client/pkghive.repo /etc/yum.repos.d/pkghive.repo
 RUN sed -i "s|@BASEURL@|$REPO_BASEURL|g" /etc/yum.repos.d/pkghive.repo
 RUN dnf install -y procps-ng iproute iputils pkghive-full && dnf clean all

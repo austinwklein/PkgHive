@@ -72,5 +72,5 @@ it can read (`/var/lib/pkghive-dashboard/dashboard-key` for the RPM).
 
 The name the repository is served under appears in three quadlets; change it in all of them and re-import:
 - `pkghive-rpmbuild.container`: `BASEURL=` (written into `pkghive.repo` and the published repo file),
-- `pkghive-client.build`: `--build-arg=REPO_BASEURL=` (the client image's repo file is made from it),
-- `pkghive-client.container`: `AddHost=` and `PHX_HOST=` (the dashboard's public name).
+- `pkghive-client.build`: `--build-arg=REPO_BASEURL=`. Inside containers this stays `http://host.containers.internal:8090`: a rootless container cannot reach its own host by the host's LAN name or address, only by that one,
+- `pkghive-client.container`: `PHX_HOST=` (the dashboard's public name).
