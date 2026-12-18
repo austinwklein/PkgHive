@@ -24,9 +24,9 @@ The private repository is an nginx container plus a one-shot builder, imported i
    Everything follows the `main` branch. To try another branch, change `BRANCH=` in `pkghive-rpmbuild.container` and the
    `#main` at the end of `SetWorkingDirectory=` in both `.build` files, then restart the builder.
 3. **Use it on a Fedora machine:**
-   `sudo dnf config-manager addrepo --from-repofile=http://quadrunner-dev.ajklein:8090/pkghive.repo`
+   `sudo dnf config-manager addrepo --from-repofile=http://quadrunner.ajklein:8090/pkghive.repo`
 . **Test client with the dashboard on the reverse proxy:** start `pkghive-client` (its image bakes in the repo, so build the
-   repo first). In quadrunner add a route: host `pkghive.quadrunner-dev.ajklein`, unit `pkghive-client.container`,
+   repo first). In quadrunner add a route: host `pkghive.quadrunner.ajklein`, unit `pkghive-client.container`,
    port 4000, HTTPS on. The client joins `quadrunner-proxy.network` and sets `PHX_HOST`/`PHX_SCHEME`/`PHX_URL_PORT`.
 
 Repository layout: `/f<release>/<arch>/` plus `RPM-GPG-KEY-pkghive` and `pkghive.repo` at the top. Clients on a
@@ -67,3 +67,10 @@ it can read (`/var/lib/pkghive-dashboard/dashboard-key` for the RPM).
 - Keys and requests are kept in `access.json` in the node's state directory (mode 0600). The node re-reads it
   when it changes, so no restart is needed.
 - Signed requests carry a timestamp and a one-time number, so a copied request cannot be replayed.
+
+## If the machine's name changes
+
+The name the repository is served under appears in three quadlets; change it in all of them and re-import:
+- `pkghive-rpmbuild.container`: `BASEURL=` (written into `pkghive.repo` and the published repo file),
+- `pkghive-client.build`: `--build-arg=REPO_BASEURL=` (the client image's repo file is made from it),
+- `pkghive-client.container`: `AddHost=` and `PHX_HOST=` (the dashboard's public name).

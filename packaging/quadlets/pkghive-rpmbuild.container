@@ -8,7 +8,7 @@ ContainerName=pkghive-rpmbuild
 Volume=pkghive-repo.volume:/repo
 Volume=pkghive-gpg.volume:/gpg
 Environment=BRANCH=main
-Environment=BASEURL=http://quadrunner-dev.ajklein:8090
+Environment=BASEURL=http://quadrunner.ajklein:8090
 # Started means "the repository is published": the unit turns healthy only after build-repo wrote /tmp/build-ok.
 # Units that need the repository (the client image) are ordered after this one, so a restart goes in order.
 Notify=healthy

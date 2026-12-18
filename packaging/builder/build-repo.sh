@@ -10,7 +10,7 @@ REPO_URL=${REPO_URL:-https://github.com/austinwklein/PkgHive.git}
 BRANCH=${BRANCH:-main}
 KEY_NAME=${KEY_NAME:-PkgHive Repo}
 KEY_EMAIL=${KEY_EMAIL:-pkghive@localhost}
-BASEURL=${BASEURL:-http://quadrunner-dev.ajklein:8090}
+BASEURL=${BASEURL:-http://quadrunner.ajklein:8090}
 VERSION=0.1.0
 
 export GNUPGHOME=/gpg
