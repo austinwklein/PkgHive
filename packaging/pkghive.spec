@@ -27,7 +27,8 @@ Source0:        %{name}-%{version}.tar.gz
 BuildRequires:  systemd-rpm-macros
 %if %{with dashboard}
 BuildRequires:  elixir
-BuildRequires:  erlang
+BuildRequires:  erlang-erts
+BuildRequires:  erlang-compiler
 BuildRequires:  git-core
 %endif
 
